@@ -20,6 +20,26 @@ Download the two synthetic files: [source CSV](example-source.csv) and [report C
 
 Both files have four rows and total ₹3,307.50. The report still omits order `4103` and repeats order `4102`. There are no extra IDs. The dates and amounts make the rows easier to inspect; the app checks IDs, not totals. These are made-up orders, not records from Daton.
 
+## 10,000-row reconciliation benchmark
+
+Try the [benchmark source CSV](benchmark-source.csv) and [benchmark report CSV](benchmark-report.csv). Each has **10,000 synthetic order rows** across four fictional stores and 30 days, with dates, amounts in INR, and statuses. Download both from GitHub and compare them with `order_id` selected for each file.
+
+| Discrepancy | Planted in the files | Detected by the current app |
+| --- | ---: | --- |
+| Orders missing from the report | 12 | Yes |
+| Extra order IDs in the report | 5 | Yes |
+| Repeated IDs in the report | 7 | Yes |
+| Amount changes on otherwise matched orders | 6 | Not yet |
+| Status changes on otherwise matched orders | 4 | Not yet |
+
+Both files still have 10,000 rows: the 5 extra IDs and 7 repetitions offset the 12 missing ones. The amount and status changes are on IDs that occur once in each file. They are included to make the current app's limits easy to verify, not as features it already supports.
+
+Run the benchmark check to verify the files, planted discrepancies, and the app's ID results. To regenerate the exact CSVs, add `--write`; it writes only the two benchmark filenames.
+
+```powershell
+python .\benchmark.py
+```
+
 ## Compare your own exports
 
 - Choose two UTF-8 CSVs covering the same shop and date range. Each file should have **one row per order**, not one row per item. Select the actual ID column name in each file. Each input is limited to 2 MiB and 25,000 data rows.

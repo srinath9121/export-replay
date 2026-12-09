@@ -1,7 +1,9 @@
-# Ignore private inputs and local results; allow only the two public synthetic fixtures.
+# Ignore private inputs and local results; allow only named synthetic fixtures.
 *.[cC][sS][vV]
 !/example-source.csv
 !/example-report.csv
+!/benchmark-source.csv
+!/benchmark-report.csv
 *.[tT][sS][vV]
 *.[xX][lL][sS]
 *.[xX][lL][sS][xX]
