@@ -8,6 +8,7 @@
 | --- | --- |
 | **Daily shop check** | Three of four shops have reported. Add the missing Kukatpally file and rerun the check: **3 of 4 → 4 of 4**. |
 | **Equal totals, different orders** | Four rows and ₹3,307.50 on both sides, yet order `4103` is missing and `4102` repeats. Open either finding to see the original sample rows. |
+| **240-order daily report** | Each of four fictional shops has the same subtotal in both exports. The order IDs still reveal 3 missing, 2 repeated, and 1 extra. Download the [source fixture](vercel-demo/public/samples/source-240.csv) and [report fixture](vercel-demo/public/samples/report-240.csv) to check the evidence. |
 
 The web demo runs the same Python checks as the local app, but accepts **only built-in fictional cases**. It has no file upload. Run the local app for real files.
 
@@ -79,4 +80,4 @@ Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser whi
 
 ## Hosting
 
-Vercel deploys this repository from `main`. [The deployment config](vercel.json) publishes only the demo assets and the sample-only Python endpoint, not the CSV inputs. No database or API keys are required.
+Vercel deploys this repository from `main`. [The deployment config](vercel.json) publishes only the demo assets, two fictional CSV downloads, and the sample-only Python endpoint. No database or API keys are required.

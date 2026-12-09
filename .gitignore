@@ -4,6 +4,8 @@
 !/example-report.csv
 !/benchmark-source.csv
 !/benchmark-report.csv
+!/vercel-demo/public/samples/source-240.csv
+!/vercel-demo/public/samples/report-240.csv
 *.[tT][sS][vV]
 *.[xX][lL][sS]
 *.[xX][lL][sS][xX]

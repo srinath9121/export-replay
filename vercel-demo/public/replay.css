@@ -67,3 +67,6 @@ footer { border-top: 1px solid var(--line); padding: 16px 0 32px; display: flex;
 footer p { margin: 0; }
 @media (max-width: 710px) { .check { grid-template-columns: 1fr; } }
 @media (max-width: 410px) { .wrap { width: calc(100% - 30px); } .sheet { padding: 12px; } .proof { grid-template-columns: 1fr; } }
+.sample-downloads { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: .84rem; }
+
+.intro-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }

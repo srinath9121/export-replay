@@ -24,7 +24,10 @@
     <p class="kicker">DAILY SALES REPORTS</p>
     <h1 id="intro-title">Check before<br>you send.</h1>
     <p class="lead">First, make sure every shop reported. Then check that every order in the source made it into the report.</p>
-    <a class="jump" href="#shops">Start with the shop check <span aria-hidden="true">↓</span></a>
+    <div class="intro-links">
+      <a class="jump" href="#shops">Start with the shop check <span aria-hidden="true">↓</span></a>
+      <a class="jump" href="#medium">Jump to the 240-order case <span aria-hidden="true">↓</span></a>
+    </div>
   </section>
   <div class="workspace">
     <section class="check" id="shops" aria-labelledby="shops-heading">
@@ -68,6 +71,27 @@
           <p id="orders-note" class="small">The check compares order IDs, not amounts or payment status.</p>
         </div>
         <div id="orders-rows" class="order-list" hidden></div>
+      </div>
+    </section>
+    <section class="check" id="medium" aria-labelledby="medium-heading">
+      <div class="section-copy">
+        <p class="kicker">03 / FULL DAILY REPORT</p>
+        <h2 id="medium-heading">Same totals. Wrong orders.</h2>
+        <p>Replay one sales day across four fictional shops. Both exports have 240 rows, and even the subtotal for each shop agrees.</p>
+        <div class="actions"><button id="medium-run" type="button">Check the 240-order sample</button></div>
+        <p class="sample-downloads">
+          <a href="/samples/source-240.csv" download>Source CSV</a>
+          <a href="/samples/report-240.csv" download>Report CSV</a>
+        </p>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><span>DAILY ORDER EXPORTS</span><span>240 ROWS EACH</span></div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="medium-status" class="status-label">Not checked yet</p>
+          <p id="medium-note" class="small">Run the check, then open a finding to see the original rows.</p>
+          <p id="medium-totals" class="small" hidden></p>
+        </div>
+        <div id="medium-rows" class="order-list" hidden></div>
       </div>
     </section>
   </div>

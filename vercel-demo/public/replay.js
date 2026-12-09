@@ -78,7 +78,7 @@ shopFix.addEventListener("click", () => runShops(true));
 function addFinding(target, finding) {
   const detail = make("details");
   const label = finding.kind === "Missing" ? "Missing from report: " :
-    finding.kind === "Duplicate" ? "Repeated in report: " : finding.kind + ": ";
+    finding.kind === "Duplicate" ? "Repeated in report: " : "Extra in report: ";
   detail.append(make("summary", label + finding.id));
   const proof = make("div", undefined, "proof");
   for (const file of finding.evidence) {
@@ -110,6 +110,32 @@ el("orders-run").addEventListener("click", async event => {
     rows.hidden = false;
   } catch (error) {
     status("orders", "Couldn’t compare the sample", error.message, "hold");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+el("medium-run").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const rows = el("medium-rows");
+  const totals = el("medium-totals");
+  button.disabled = true;
+  rows.hidden = totals.hidden = true;
+  status("medium", "Checking 240 orders...", "Comparing the two fictional exports.");
+  try {
+    const result = await runSample("medium-orders");
+    const amount = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});
+    const display = role => amount.format(result.totals_paise[role] / 100);
+    rows.replaceChildren();
+    for (const finding of result.findings) addFinding(rows, finding);
+    const count = result.finding_count + (result.finding_count === 1 ? " issue found" : " issues found");
+    status("medium", count, result.missing + " missing, " + result.duplicates +
+      " repeated IDs, " + result.extra + " extra. Open a finding for the exact rows.", "hold");
+    totals.textContent = "Source " + display("source") + " / Report " + display("report") +
+      (result.shop_totals_match ? ". All four shop subtotals match." : ".");
+    rows.hidden = totals.hidden = false;
+  } catch (error) {
+    status("medium", "Could not check the sample", error.message, "hold");
   } finally {
     button.disabled = false;
   }

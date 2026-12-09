@@ -1,5 +1,7 @@
 """Regression tests for the same HTTP entry point used by the demo."""
+import csv
 import importlib.util
+import io
 import json
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -59,6 +61,38 @@ class DemoTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as ctx:
                 urlopen(self.base + path, timeout=5)
             self.assertEqual(ctx.exception.code, 404)
+
+    def test_medium_sample_downloads_match_the_replay(self):
+        from decimal import Decimal
+        from api.demo import medium_fixture
+
+        files = {}
+        for name, expected in medium_fixture().items():
+            with urlopen(self.base + "/samples/" + name, timeout=5) as response:
+                self.assertEqual(response.read(), expected)
+            files[name] = list(csv.DictReader(io.StringIO(expected.decode("utf-8"))))
+            self.assertEqual(len(files[name]), 240)
+
+        def total(rows):
+            return sum(Decimal(row["order_total_inr"]) for row in rows)
+
+        for shop in ("Ameerpet", "Madhapur", "Gachibowli", "Kukatpally"):
+            source = [row for row in files["source-240.csv"] if row["store_id"] == shop]
+            report = [row for row in files["report-240.csv"] if row["store_id"] == shop]
+            self.assertEqual((len(source), len(report)), (60, 60))
+            self.assertEqual(total(source), total(report))
+
+        result = self.call({"sample": "medium-orders"})
+        self.assertEqual((result["source_rows"], result["report_rows"]), (240, 240))
+        self.assertEqual(result["finding_count"], 6)
+        self.assertEqual({(row["kind"], row["id"]) for row in result["findings"]}, {
+            ("Missing", "ORD-0047"), ("Missing", "ORD-0132"), ("Missing", "ORD-0224"),
+            ("Duplicate", "ORD-0048"), ("Duplicate", "ORD-0131"), ("Extra", "ORD-0241"),
+        })
+        for role in ("source", "report"):
+            self.assertEqual(result["totals_paise"][role], int(total(files[role + "-240.csv"]) * 100))
+        self.assertTrue(result["shop_totals_match"])
+
 
     def test_public_assets_are_served(self):
         for path, token in (("/", "Check before"), ("/replay.js", "/api/demo"), ("/replay.css", ".shop-list")):
