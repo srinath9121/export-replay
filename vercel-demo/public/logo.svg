@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="logo-title logo-desc">
+  <title id="logo-title">Export Replay</title>
+  <desc id="logo-desc">Three filled squares and one open square, representing a missing export.</desc>
+  <rect width="64" height="64" rx="10" fill="#f5f3e9"/>
+  <g fill="#193c33">
+    <rect x="8" y="8" width="21" height="21" rx="2"/>
+    <rect x="35" y="8" width="21" height="21" rx="2"/>
+    <rect x="8" y="35" width="21" height="21" rx="2"/>
+  </g>
+  <rect x="37" y="37" width="17" height="17" rx="1" fill="none" stroke="#a84e34" stroke-width="4"/>
+</svg>

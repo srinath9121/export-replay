@@ -1,4 +1,4 @@
-# Export Replay
+# <img src="vercel-demo/public/logo.svg" width="32" height="32" alt="" /> Export Replay
 
 **Check before you send.** Find out whether every expected shop reported, then see which order IDs went missing, appeared unexpectedly, or repeated in a report.
 
