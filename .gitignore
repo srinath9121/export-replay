@@ -1,5 +1,7 @@
-# Real inputs and local results. Built-in replays use inline synthetic data.
+# Ignore private inputs and local results; allow only the two public synthetic fixtures.
 *.[cC][sS][vV]
+!/example-source.csv
+!/example-report.csv
 *.[tT][sS][vV]
 *.[xX][lL][sS]
 *.[xX][lL][sS][xX]

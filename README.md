@@ -14,6 +14,12 @@ Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click **Replay equal row
 
 This case uses synthetic data. [Daton's release notes](https://help.sarasanalytics.com/en_US/2026/daton-january-2026) document missed order IDs at an extraction batch boundary. The matching row counts and repeated order are intentionally added to this example; they aren't claims about that incident.
 
+## Try the CSV upload
+
+Download the two synthetic files: [source CSV](example-source.csv) and [report CSV](example-report.csv). On each GitHub file page, use **Download raw file**. In Export Replay, pick the source and report files, leave both ID columns set to `order_id`, and click **Compare files**.
+
+Both files have four rows and total ₹3,307.50. The report still omits order `4103` and repeats order `4102`. There are no extra IDs. The dates and amounts make the rows easier to inspect; the app checks IDs, not totals. These are made-up orders, not records from Daton.
+
 ## Compare your own exports
 
 - Choose two UTF-8 CSVs covering the same shop and date range. Each file should have **one row per order**, not one row per item. Select the actual ID column name in each file. Each input is limited to 2 MiB and 25,000 data rows.
