@@ -1,18 +1,31 @@
 # Export Replay
 
-Two exports can have the same row count and still disagree. Export Replay compares the order IDs in a source export and a report, then points to the original CSV lines behind each finding.
+**Check before you send.** Find out whether every expected shop reported, then see which order IDs went missing, appeared unexpectedly, or repeated in a report.
+
+[Try the live demo](https://export-replay.vercel.app/)
+
+| Try a case | What it shows |
+| --- | --- |
+| **Daily shop check** | Three of four shops have reported. Add the missing Kukatpally file and rerun the check: **3 of 4 → 4 of 4**. |
+| **Equal totals, different orders** | Four rows and ₹3,307.50 on both sides, yet order `4103` is missing and `4102` repeats. Open either finding to see the original sample rows. |
+
+The web demo runs the same Python checks as the local app, but accepts **only built-in fictional cases**. It has no file upload. Run the local app for real files.
 
 ## Try it in a minute
 
 Use Python 3.11 or newer. No packages or API keys are needed.
 
+**Local app for your own CSVs:** Run the command below from the repository folder, then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The server runs on your computer and keeps uploads in memory.
+
 ```powershell
 python .\export_replay_app.py
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click **Try 4-row replay**. Both files have four rows, but the report is missing order `4103` and repeats `4102`. Click **Inspect rows** for `4102` to see one matching source row and two matching report rows. **Download findings** saves the discrepancies and their line numbers as a separate CSV.
+**Daily shop check:** Pick a sales date and list the expected shop IDs, one per line. Select one UTF-8 CSV per shop. Each data row must have the matching `store_id` and `order_date` (`YYYY-MM-DD`). A missing or empty file does not confirm zero sales; add a shop to the zero-sales list only if you have independent confirmation.
 
-This case uses synthetic data. [Daton's release notes](https://help.sarasanalytics.com/en_US/2026/daton-january-2026) document missed order IDs at an extraction batch boundary. The matching row counts and repeated order are intentionally added to this example; they aren't claims about that incident.
+**Compare order IDs:** Choose a source and report for the same shop and date range, with one row per order. Click **Inspect rows** to see the evidence or **Download findings** for a CSV of findings and line references.
+
+This four-row replay was inspired by [Daton's documented batch-boundary issue](https://help.sarasanalytics.com/en_US/2026/daton-january-2026). The equal totals, sample IDs, and repeated order are fictional additions.
 
 ## Try the CSV upload
 
@@ -42,34 +55,28 @@ python .\benchmark.py
 
 ## Compare your own exports
 
-- Choose two UTF-8 CSVs covering the same shop and date range. Each file should have **one row per order**, not one row per item. Select the actual ID column name in each file. Each input is limited to 2 MiB and 25,000 data rows.
-- The app compares IDs as written, including leading zeroes. It does not check shop, dates or amounts, and it cannot spot an order that is missing from both inputs.
-- The server runs on your computer and processes both inputs in memory. It does not send the CSVs online or save them. The findings download includes order IDs and line references, but not the original rows. Keep real exports, results and screenshots out of the repository.
+- Use UTF-8 CSVs with up to 2 MiB and 25,000 data rows per file. The shop check accepts up to 16 files and 4 MiB total.
+- The shop check verifies which shops reported for the selected date, not whether their files contain every order. The order comparison checks IDs as written, including leading zeroes. It does not verify amounts, statuses, or orders missing from both inputs.
+- Local uploads are not saved or sent online. Findings downloads contain order IDs and line references, not raw rows. Keep real exports, findings, and screenshots out of this repository.
 
 ## How the comparison works
 
-Python validates the input and tracks original line numbers. In-memory SQLite uses `EXCEPT` in both directions to find missing and extra IDs, and `GROUP BY` with `HAVING COUNT(*) > 1` to find repeated IDs separately in each file. The browser shows those results alongside previews from the original CSV.
+Python compares the list of expected shops with the shops found inside the received CSVs, using the contents rather than filenames. For the order comparison, Python tracks original line numbers. In-memory SQLite uses `EXCEPT` in both directions for missing and extra IDs and `GROUP BY` with `HAVING COUNT(*) > 1` for repeated IDs. The web demo sends a case name to [the sample-only endpoint](api/demo.py), which calls the same Python checks.
 
-Run the checks on synthetic data:
+Run the regression checks with synthetic data:
 
 ```powershell
-python -m unittest -v test_export_replay_app
+python -m unittest -v test_export_replay_app test_vercel_demo
 ```
 
 ## Try the web demo locally
 
-The web demo runs two prepared cases: a four-shop report that is missing one shop, and a four-row report with equal totals but different order IDs. The demo sends only a named synthetic case to the same Python checks as the local app. It does not accept customer files or store data.
+```powershell
+python .\vercel-demo\preview.py
+```
 
-Start the demo with:
-
-    python .\vercel-demo\preview.py
-
-Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser and keep the terminal open. For private CSVs, use the separate local app on port 8765.
-
-## Daily shop check in the local app
-
-Choose a sales date and list the expected shop IDs, one per line. Select one UTF-8 CSV per shop. Every row must contain a matching store_id and order_date (YYYY-MM-DD). Confirm a zero-sales shop only if you have independent confirmation; an empty or missing file does not prove zero sales. This is a manual check of shop coverage, not a check that every reported order or amount is correct.
+Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser while the command is running. This version has the same sample-only restrictions as the hosted demo.
 
 ## Hosting
 
-Import this repository from GitHub as a new Vercel project with the repository root as the Root Directory. The included configuration serves only the demo assets and the sample-only Python function. No database or environment variables are required for the demo.
+Vercel deploys this repository from `main`. [The deployment config](vercel.json) publishes only the demo assets and the sample-only Python endpoint, not the CSV inputs. No database or API keys are required.
