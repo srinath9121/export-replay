@@ -10,7 +10,7 @@ Use Python 3.11 or newer. No packages or API keys are needed.
 python .\export_replay_app.py
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click **Replay equal row counts**. Both files have four rows, but the report is missing order `4103` and repeats `4102`. Click **Inspect rows** for `4102` to see one matching source row and two matching report rows. **Download findings** saves the discrepancies and their line numbers as a separate CSV.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click **Try 4-row replay**. Both files have four rows, but the report is missing order `4103` and repeats `4102`. Click **Inspect rows** for `4102` to see one matching source row and two matching report rows. **Download findings** saves the discrepancies and their line numbers as a separate CSV.
 
 This case uses synthetic data. [Daton's release notes](https://help.sarasanalytics.com/en_US/2026/daton-january-2026) document missed order IDs at an extraction batch boundary. The matching row counts and repeated order are intentionally added to this example; they aren't claims about that incident.
 
@@ -22,7 +22,7 @@ Both files have four rows and total ₹3,307.50. The report still omits order `4
 
 ## 10,000-row reconciliation benchmark
 
-Try the [benchmark source CSV](benchmark-source.csv) and [benchmark report CSV](benchmark-report.csv). Each has **10,000 synthetic order rows** across four fictional stores and 30 days, with dates, amounts in INR, and statuses. Download both from GitHub and compare them with `order_id` selected for each file.
+Click **Try 10,000-row sample** in the app to run the benchmark without downloading any files. To try the upload flow, use the [benchmark source CSV](benchmark-source.csv) and [benchmark report CSV](benchmark-report.csv). Each has **10,000 synthetic order rows** across four fictional stores and 30 days, with dates, amounts in INR, and statuses. Download both from GitHub and compare them with `order_id` selected for each file.
 
 | Discrepancy | Planted in the files | Detected by the current app |
 | --- | ---: | --- |

@@ -4,6 +4,7 @@ import io
 import json
 import sqlite3
 from contextlib import closing
+from datetime import date, timedelta
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -15,6 +16,84 @@ MAX_ROWS = 25_000
 MAX_DISPLAY = 500
 MAX_PREVIEW_ROWS = 6
 MAX_PREVIEW_CHARS = 1200
+
+
+# Reproducible synthetic benchmark shared by the local replay and benchmark.py.
+SIZE = 10_000
+MISSING = {907, 1112, 1983, 2381, 3077, 3659, 4210, 5577, 6109, 7238, 8581, 9811}
+DUPLICATED = {341, 933, 1717, 2910, 4401, 6500, 9055}
+EXTRA = set(range(SIZE + 1, SIZE + 6))
+AMOUNT_CHANGED = {511, 1854, 3126, 4753, 6915, 8204}
+STATUS_CHANGED = {775, 2387, 5702, 9619}
+FIELDS = ("order_id", "store_id", "order_date", "order_total_inr", "status")
+SOURCE = "benchmark-source.csv"
+REPORT = "benchmark-report.csv"
+
+
+def order_id(n):
+    return f"ORD-{n:05d}"
+
+
+def amount(cents):
+    return f"{cents // 100}.{cents % 100:02d}"
+
+
+def status(n):
+    return "cancelled" if n % 37 == 0 else ("pending" if n % 13 == 0 else "completed")
+
+
+def row(n, report=False):
+    day = date(2026, 11, 1) + timedelta(days=min(n - 1, SIZE - 1) * 30 // SIZE)
+    cents = 5_000 + (n * 7919 + n * n * 17) % 995_000
+    return (
+        order_id(n),
+        f"HYD-{(n - 1) % 4 + 1:02d}",
+        day.isoformat(),
+        amount(cents + (2_500 if report and n in AMOUNT_CHANGED else 0)),
+        "refunded" if report and n in STATUS_CHANGED else status(n),
+    )
+
+
+def dumps(rows):
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(FIELDS)
+    writer.writerows(rows)
+    return output.getvalue().encode("utf-8")
+
+
+def generate_benchmark():
+    source = [row(n) for n in range(1, SIZE + 1)]
+    report = []
+    for n in range(1, SIZE + 1):
+        if n not in MISSING:
+            report.append(row(n, report=True))
+            if n in DUPLICATED:
+                report.append(report[-1])
+    report.extend(row(n) for n in sorted(EXTRA))
+    return {SOURCE: dumps(source), REPORT: dumps(report)}
+
+
+
+def benchmark_replay():
+    files = generate_benchmark()
+    inputs = {
+        role: {"name": name, "column": "order_id", "text": files[name].decode("utf-8")}
+        for role, name in (("source", SOURCE), ("report", REPORT))
+    }
+
+    # Derive expected positions from fixture definitions, not comparison output.
+    # CSV rows start at line 2 after the header.
+    expected = [("Missing", order_id(n), "Source", (n + 1,)) for n in sorted(MISSING)]
+    extra_start = SIZE - len(MISSING) + len(DUPLICATED) + 2
+    expected.extend(("Extra", order_id(n), "Report", (line,))
+                    for line, n in enumerate(sorted(EXTRA), extra_start))
+    for n in sorted(DUPLICATED):
+        line = n + 1 - sum(m < n for m in MISSING) + sum(d < n for d in DUPLICATED)
+        expected.append(("Duplicate", order_id(n), "Report", (line, line + 1)))
+    return inputs, (SIZE, SIZE, tuple(expected))
+
+
 DEMO = {
     "source": {"name": "source.csv", "column": "order_id",
                "text": "order_id\n101\n102\n103\n104\n"},
@@ -27,8 +106,6 @@ REPLAY_CASES = {
         "note": "A missing order, an extra order, and a duplicate.",
         "context": "This starter case is entirely fictional; it is not based on a reported incident.",
         "simulation": "Four source rows become five report rows: one ID disappears, one repeats, and a new ID appears.",
-        "button_id": "demo",
-        "button_text": "Try sample",
         "inputs": DEMO,
         "expected": (
             4, 5, (
@@ -43,18 +120,22 @@ REPLAY_CASES = {
     # https://help.sarasanalytics.com/en_US/2026/daton-january-2026
     "equal-counts": {
         "title": "Same row count, wrong orders",
-        "note": "Both synthetic exports have four rows. Order 4102 appears twice in the report, masking the absence of 4103 in the row total.",
+        "note": "Both synthetic files have four rows. The repeated 4102 masks the missing 4103 in the row count.",
         "context": "Daton reported that a transaction batch boundary caused some order IDs to be missed.",
-        "simulation": "We remove one made-up order and repeat another. Both files have four rows. The duplicate is part of our example, not the reported bug.",
+        "simulation": "Four rows and the same INR total in each file. We removed one order and repeated another. The duplicate is part of our example, not the reported bug.",
         "reference_url": "https://help.sarasanalytics.com/en_US/2026/daton-january-2026",
         "reference_label": "Daton release notes",
         "button_id": "equal-case",
-        "button_text": "Replay equal row counts",
+        "button_text": "Try 4-row replay",
         "inputs": {
-            "source": {"name": "equal-count-source.csv", "column": "order_id",
-                       "text": "order_id\n4101\n4102\n4103\n4104\n"},
-            "report": {"name": "equal-count-report.csv", "column": "order_id",
-                       "text": "order_id\n4101\n4102\n4102\n4104\n"},
+            "source": {"name": "example-source.csv", "column": "order_id",
+                       "text": "order_id,order_date,order_total_inr\n"
+                               "4101,2026-01-14,1250.00\n4102,2026-01-14,799.00\n"
+                               "4103,2026-01-14,799.00\n4104,2026-01-14,459.50\n"},
+            "report": {"name": "example-report.csv", "column": "order_id",
+                       "text": "order_id,order_date,order_total_inr\n"
+                               "4101,2026-01-14,1250.00\n4102,2026-01-14,799.00\n"
+                               "4102,2026-01-14,799.00\n4104,2026-01-14,459.50\n"},
         },
         "expected": (
             4, 4, (
@@ -62,6 +143,16 @@ REPLAY_CASES = {
                 ("Duplicate", "4102", "Report", (3, 4)),
             ),
         ),
+    },
+    "benchmark": {
+        "title": "10,000-row reconciliation benchmark",
+        "note": "This ID check does not compare the 6 planted amount changes or 4 planted status changes.",
+        "context": "Synthetic orders from four fictional stores across 30 days. Both files have 10,000 rows.",
+        "simulation": "We removed 12 orders, added 5 extra IDs and repeated 7 others. The matched row counts hide all three problems.",
+        "provenance": "Synthetic benchmark",
+        "expected_summary": "12 missing · 5 extra · 7 repeated IDs",
+        "button_id": "demo",
+        "button_text": "Try 10,000-row sample",
     },
 }
 
@@ -214,7 +305,9 @@ def run_replay_case(case_id):
     if not isinstance(case_id, str) or case_id not in REPLAY_CASES:
         raise ValueError("Unknown replay case.")
     case = REPLAY_CASES[case_id]
-    result = compare_files(case["inputs"])
+    inputs, expected = (benchmark_replay() if case_id == "benchmark"
+                        else (case["inputs"], case["expected"]))
+    result = compare_files(inputs)
     actual = (
         result["source_rows"], result["report_rows"],
         tuple((row["kind"], row["id"], row["file"], tuple(row["lines"]))
@@ -222,33 +315,31 @@ def run_replay_case(case_id):
     )
     result["replay"] = {
         "title": case["title"], "note": case["note"],
-        "matches_expected": actual == case["expected"] and
-                            result["finding_count"] == len(case["expected"][2]),
-        "source_name": case["inputs"]["source"]["name"],
-        "report_name": case["inputs"]["report"]["name"],
+        "matches_expected": actual == expected and result["finding_count"] == len(expected[2]),
+        "source_name": inputs["source"]["name"],
+        "report_name": inputs["report"]["name"],
     }
     return result
 
 
 def render_replay_cards():
     cards = []
-    for case_id in ("equal-counts", "sample"):
+    for case_id in ("equal-counts", "benchmark"):
         case = REPLAY_CASES[case_id]
         sourced = "reference_url" in case
-        provenance = "Inspired by a documented incident" if sourced else "Synthetic starter"
+        provenance = case.get("provenance", "Inspired by a documented incident")
         source_link = (
             f'<a href="{escape(case["reference_url"])}" target="_blank" '
             f'rel="noopener noreferrer">{escape(case["reference_label"])}</a>'
             if sourced else ""
         )
         expected_labels = {"Missing": "missing", "Extra": "extra", "Duplicate": "repeated"}
-        expected = " · ".join(
-            f"{escape(order_id)} {expected_labels[kind]}"
-            for kind, order_id, _, _ in case["expected"][2]
+        expected = case.get("expected_summary") or " · ".join(
+            f"{order_id} {expected_labels[kind]}" for kind, order_id, _, _ in case["expected"][2]
         )
         cards.append(f"""
 <article class="case-card">
-  <p class="case-tag">{provenance}</p>
+  <p class="case-tag">{escape(provenance)}</p>
   <h3>{escape(case["title"])}</h3>
   <dl>
     <dt>{"What happened" if sourced else "Background"}</dt>
@@ -256,10 +347,10 @@ def render_replay_cards():
     <dt>What we simulated</dt>
     <dd>{escape(case["simulation"])}</dd>
     <dt>Expected findings</dt>
-    <dd class="expected">{expected}</dd>
+    <dd class="expected">{escape(expected)}</dd>
   </dl>
   <div class="case-footer">
-    <button id="{escape(case["button_id"])}" class="secondary" type="button">{escape(case["button_text"])}</button>
+    <button id="{escape(case["button_id"])}" data-replay="{escape(case_id)}" class="secondary" type="button">{escape(case["button_text"])}</button>
     {source_link}
   </div>
 </article>""")
@@ -354,6 +445,7 @@ button.secondary{color:var(--brand);background:var(--white);border-color:var(--l
 </main><script>
 const el = id => document.getElementById(id);
 const maxBytes = 2 * 1024 * 1024;
+const replayButtons = Array.from(document.querySelectorAll('button[data-replay]'));
 let downloadCsv = null;
 async function readFile(role) {
   const file = el(role).files[0];
@@ -450,7 +542,8 @@ function makeProof(evidence) {
   return grid;
 }
 async function compare(caseId) {
-  el('run').disabled = el('demo').disabled = el('equal-case').disabled = true;
+  el('run').disabled = true;
+  for (const button of replayButtons) button.disabled = true;
   for (const fieldset of el('comparison').querySelectorAll('fieldset')) fieldset.disabled = true;
   downloadCsv = null;
   el('results').hidden = true;
@@ -468,7 +561,8 @@ async function compare(caseId) {
     el('status').className = 'error';
     el('status').textContent = error.message || 'Comparison failed.';
   } finally {
-    el('run').disabled = el('demo').disabled = el('equal-case').disabled = false;
+    el('run').disabled = false;
+    for (const button of replayButtons) button.disabled = false;
     for (const fieldset of el('comparison').querySelectorAll('fieldset')) fieldset.disabled = false;
   }
 }
@@ -481,8 +575,7 @@ el('comparison').addEventListener('input', () => {
     el('status').textContent = 'Input changed. Compare again for fresh results.';
   }
 });
-el('demo').addEventListener('click', () => compare('sample'));
-el('equal-case').addEventListener('click', () => compare('equal-counts'));
+for (const button of replayButtons) button.addEventListener('click', () => compare(button.dataset.replay));
 el('download').addEventListener('click', () => {
   if (!downloadCsv) return;
   const download = document.createElement('a');

@@ -15,7 +15,7 @@ def compare(source, report):
 
 class ExportReplayTests(unittest.TestCase):
     def test_built_in_replays_match_expected(self):
-        for name in ("sample", "equal-counts"):
+        for name in ("sample", "equal-counts", "benchmark"):
             with self.subTest(name=name):
                 self.assertTrue(run_replay_case(name)["replay"]["matches_expected"])
 
@@ -30,6 +30,17 @@ class ExportReplayTests(unittest.TestCase):
             [row["start"] for row in file["rows"]]
             for file in repeated["evidence"]
         ], [[3], [3, 4]])
+
+    def test_large_replay_reports_distinct_id_findings(self):
+        result = run_replay_case("benchmark")
+        self.assertEqual((result["source_rows"], result["report_rows"]), (10_000, 10_000))
+        self.assertEqual((result["missing"], result["extra"], result["duplicates"]), (12, 5, 7))
+        self.assertEqual(result["finding_count"], 24)
+        self.assertEqual(result["replay"]["source_name"], "benchmark-source.csv")
+        finding = next(item for item in result["findings"] if item["id"] == "ORD-00341")
+        self.assertEqual(finding["lines"], [342, 343])
+        self.assertTrue(all(row["text"].startswith("ORD-00341,")
+                            for row in finding["evidence"][1]["rows"]))
 
     def test_quoted_multiline_row_keeps_original_line_range(self):
         result = compare('order_id,note\r\n\r\n001,"one\r\ntwo"\r\n',
