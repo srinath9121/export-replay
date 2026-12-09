@@ -81,3 +81,5 @@ Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser whi
 ## Hosting
 
 Vercel deploys this repository from `main`. [The deployment config](vercel.json) publishes only the demo assets, two fictional CSV downloads, and the sample-only Python endpoint. No database or API keys are required.
+The public demo uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for page views.
+The tracked page URL excludes query strings and fragments. Analytics does not receive CSV contents or sample clicks. The local app and preview do not use analytics.
