@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Replay two fictional order export checks before a daily report goes out.">
+<title>Export Replay | Check before you send</title>
+<link rel="stylesheet" href="/replay.css">
+<script src="/replay.js" defer></script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="wordmark" href="/" aria-label="Export Replay home"><span class="brand-icon" aria-hidden="true">ER</span>Export Replay</a>
+    <span class="mode"><span></span> Sample data only</span>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="intro-title">
+    <p class="kicker">DAILY SALES REPORTS</p>
+    <h1 id="intro-title">Check before<br>you send.</h1>
+    <p class="lead">First, make sure every shop reported. Then check that every order in the source made it into the report.</p>
+    <a class="jump" href="#shops">Start with the shop check <span aria-hidden="true">↓</span></a>
+  </section>
+  <div class="workspace">
+    <section class="check" id="shops" aria-labelledby="shops-heading">
+      <div class="section-copy">
+        <p class="kicker">01 / SHOP COVERAGE</p>
+        <h2 id="shops-heading">Did every shop report?</h2>
+        <p>Four shops owe a sales file for 8 Dec. Check what came in, then add the missing sample file.</p>
+        <div class="actions">
+          <button id="shops-start" type="button">Check shop files</button>
+          <button id="shops-fix" type="button" hidden>Add the fourth file</button>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head">
+          <span>SALES DATE</span><span>08 DEC 2026</span>
+        </div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="shops-status" class="status-label">Not checked yet</p>
+          <p id="shops-note" class="small">Four shops expected.</p>
+        </div>
+        <ul id="shops-rows" class="shop-list" aria-label="Shop file status">
+          <li><span>Ameerpet</span><span class="entry-state">Not checked</span></li>
+          <li><span>Madhapur</span><span class="entry-state">Not checked</span></li>
+          <li><span>Gachibowli</span><span class="entry-state">Not checked</span></li>
+          <li><span>Kukatpally</span><span class="entry-state">Not checked</span></li>
+        </ul>
+        <p id="shops-trail" class="small trail" hidden></p>
+      </div>
+    </section>
+    <section class="check" id="orders" aria-labelledby="orders-heading">
+      <div class="section-copy">
+        <p class="kicker">02 / ORDER MATCH</p>
+        <h2 id="orders-heading">Do the orders match?</h2>
+        <p>Four rows and ₹3,307.50 on both sides. Run the check to see why matching totals don’t prove the report is right.</p>
+        <div class="actions"><button id="orders-run" type="button">Compare sample orders</button></div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><span>SOURCE VS REPORT</span><span>4 ROWS EACH</span></div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="orders-status" class="status-label">Not checked yet</p>
+          <p id="orders-note" class="small">The check compares order IDs, not amounts or payment status.</p>
+        </div>
+        <div id="orders-rows" class="order-list" hidden></div>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <p>Fictional files. Nothing to upload. For your own data, use the local app.</p>
+    <a href="https://github.com/srinath9121/export-replay" target="_blank" rel="noopener noreferrer">GitHub &amp; local setup ↗</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -55,3 +55,21 @@ Run the checks on synthetic data:
 ```powershell
 python -m unittest -v test_export_replay_app
 ```
+
+## Try the web demo locally
+
+The web demo runs two prepared cases: a four-shop report that is missing one shop, and a four-row report with equal totals but different order IDs. The demo sends only a named synthetic case to the same Python checks as the local app. It does not accept customer files or store data.
+
+Start the demo with:
+
+    python .\vercel-demo\preview.py
+
+Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser and keep the terminal open. For private CSVs, use the separate local app on port 8765.
+
+## Daily shop check in the local app
+
+Choose a sales date and list the expected shop IDs, one per line. Select one UTF-8 CSV per shop. Every row must contain a matching store_id and order_date (YYYY-MM-DD). Confirm a zero-sales shop only if you have independent confirmation; an empty or missing file does not prove zero sales. This is a manual check of shop coverage, not a check that every reported order or amount is correct.
+
+## Hosting
+
+Import this repository from GitHub as a new Vercel project with the repository root as the Root Directory. The included configuration serves only the demo assets and the sample-only Python function. No database or environment variables are required for the demo.

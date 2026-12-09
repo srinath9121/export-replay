@@ -16,6 +16,9 @@ MAX_ROWS = 25_000
 MAX_DISPLAY = 500
 MAX_PREVIEW_ROWS = 6
 MAX_PREVIEW_CHARS = 1200
+MAX_SHOPS = 16
+MAX_ARRIVAL_BYTES = 4 * 1024 * 1024
+MAX_ARRIVAL_REQUEST = 6 * MAX_ARRIVAL_BYTES + 65536
 
 
 # Reproducible synthetic benchmark shared by the local replay and benchmark.py.
@@ -322,6 +325,107 @@ def run_replay_case(case_id):
     return result
 
 
+def shop_list(value, label):
+    if not isinstance(value, list) or len(value) > MAX_SHOPS:
+        raise ValueError(f"{label}: enter up to {MAX_SHOPS} shop IDs.")
+    if any(not isinstance(shop, str) or not shop or len(shop) > 64
+           or shop.strip() != shop or not shop.isprintable() for shop in value):
+        raise ValueError(f"{label}: use shop IDs of 1 to 64 visible characters.")
+    if len(set(value)) != len(value):
+        raise ValueError(f"{label}: list each shop only once.")
+    return value
+
+
+def read_shop_file(raw, day):
+    """Read the shop and date from every row, not from a filename."""
+    if len(raw.encode("utf-8")) > MAX_FILE:
+        raise ValueError("This file exceeds 2 MiB.")
+    reader = csv.reader(io.StringIO(raw.removeprefix("\ufeff"), newline=""), strict=True)
+    try:
+        header = next(reader, [])
+        if any(header.count(key) != 1 for key in ("store_id", "order_date")):
+            raise ValueError("Expected exactly one store_id and one order_date column.")
+        shop_col, day_col = map(header.index, ("store_id", "order_date"))
+        shop, count = None, 0
+        for row in reader:
+            if not row:
+                continue
+            if len(row) != len(header):
+                raise ValueError(f"Wrong number of columns near line {reader.line_num}.")
+            row_shop = row[shop_col]
+            if not row_shop or len(row_shop) > 64 or not row_shop.isprintable() or row_shop.strip() != row_shop:
+                raise ValueError(f"Invalid store_id near line {reader.line_num}.")
+            if row[day_col] != day:
+                raise ValueError(f"Wrong report date near line {reader.line_num}; expected {day}.")
+            if shop is not None and row_shop != shop:
+                raise ValueError("Contains multiple shops. Choose one CSV per shop.")
+            shop = row_shop
+            count += 1
+            if count > MAX_ROWS:
+                raise ValueError("Use no more than 25,000 data rows per file.")
+        if not count:
+            raise ValueError("No data rows. An empty file does not confirm zero sales.")
+        return shop, count
+    except csv.Error as error:
+        raise ValueError(f"Could not read CSV near line {reader.line_num}.") from error
+
+
+def check_arrivals(payload):
+    """Check expected shop coverage independently of the files received."""
+    if not isinstance(payload, dict):
+        raise ValueError("Choose a report date and enter the expected shops.")
+    sample = payload.get("sample")
+    if sample is not None:
+        if sample not in ("missing", "complete"):
+            raise ValueError("Unknown daily sample.")
+        shops = ["Ameerpet", "Madhapur", "Gachibowli", "Kukatpally"]
+        day = "2026-12-08"
+        payload = {"day": day, "expected": shops, "zero": [], "files": [
+            {"name": f"{shop}.csv", "text": f"order_id,store_id,order_date\n{i},{shop},{day}\n"}
+            for i, shop in enumerate(shops if sample == "complete" else shops[:3], start=1)
+        ]}
+    day = payload.get("day")
+    try:
+        if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
+            raise ValueError
+    except ValueError:
+        raise ValueError("Choose a valid report date.") from None
+    expected = shop_list(payload.get("expected"), "Expected shops")
+    if not expected:
+        raise ValueError("Enter at least one expected shop.")
+    zero = set(shop_list(payload.get("zero", []), "Confirmed zero-sales shops"))
+    if zero.difference(expected):
+        raise ValueError("Only expected shops can be confirmed as zero sales.")
+    files = payload.get("files", [])
+    if not isinstance(files, list) or len(files) > MAX_SHOPS:
+        raise ValueError(f"Choose up to {MAX_SHOPS} CSV files.")
+    if any(not isinstance(file, dict) or not isinstance(file.get("name"), str)
+           or not isinstance(file.get("text"), str) for file in files):
+        raise ValueError("Choose valid CSV files.")
+    if sum(len(file["text"].encode("utf-8")) for file in files) > MAX_ARRIVAL_BYTES:
+        raise ValueError("All daily files together must be no larger than 4 MiB.")
+    received = {shop: [] for shop in expected}
+    issues = []
+    for file in files:
+        name = file["name"][:150] or "Unnamed file"
+        try:
+            shop, count = read_shop_file(file["text"], day)
+            if shop not in received:
+                raise ValueError(f"Shop {shop!r} isn't on the expected list.")
+        except ValueError as error:
+            issues.append({"file": name, "reason": str(error)})
+            continue
+        received[shop].append({"name": name, "rows": count})
+    results = []
+    for shop, arrivals in received.items():
+        state = ("conflict" if len(arrivals) > 1 or (arrivals and shop in zero)
+                 else "received" if arrivals else "zero" if shop in zero else "missing")
+        results.append({"shop": shop, "state": state, "files": arrivals, "zero_confirmed": shop in zero})
+    accounted = sum(row["state"] in ("received", "zero") for row in results)
+    return {"day": day, "sample": sample, "all_accounted": accounted == len(expected) and not issues,
+            "accounted": accounted, "shops": results, "issues": issues}
+
+
 def render_replay_cards():
     cards = []
     for case_id in ("equal-counts", "benchmark"):
@@ -397,18 +501,55 @@ button.secondary{color:var(--brand);background:var(--white);border-color:var(--l
 .proof-file h3,.proof-file p{margin:0 0 6px;font-size:.84rem}
 .proof-file pre{font:.81rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);padding:6px 8px;margin:2px 0 8px}
 .proof-file .proof-limit{margin:4px 0 8px}
+.daily{margin:25px 0 28px}.daily-form{padding:0;border:0;background:transparent}.daily-form>legend{padding:0}
+#daily-shops,#daily-zero,#daily-date{width:100%;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit}#daily-shops,#daily-zero{resize:vertical}
+.daily p,.daily label,.daily td{overflow-wrap:anywhere}.daily td:nth-child(2){font-family:inherit}
+#daily-status{margin:14px 0 4px;font-weight:750}#daily-status.hold{color:var(--bad)}#daily-status.ready{color:var(--brand)}
+#daily-result{margin-top:7px}
+.daily-issues{font-size:.88rem;color:var(--bad);margin:9px 0;padding-left:20px}
 @media(max-width:600px){.proof-grid{grid-template-columns:1fr}}
 @media(max-width:600px){main{padding:20px 14px 38px}.grid{grid-template-columns:1fr}.metric{padding:9px}.metric b{font-size:23px}th,td{padding:7px 5px}}
 </style></head>
 <body><main>
 <header><span class="brand">Export Replay</span><span class="local">LOCAL ONLY</span></header>
-<div class="eyebrow">ORDER EXPORT AUDIT / V1</div>
-<h1>Did every order make it?</h1>
-<p class="lead">Compare an order-system export with the report it produced. See which IDs went missing, which were added, and which repeat.</p>
+<div class="eyebrow">ORDER EXPORT AUDIT</div>
+<h1>Check before you send.</h1>
+<p class="lead">Check whether every shop reported, then compare order IDs in a report against its source.</p>
+<section class="panel daily" aria-labelledby="daily-title">
+<h2 id="daily-title">Daily shop check</h2>
+<p class="meta">Tell Export Replay which shops should report. Pick the files you received, and confirm a shop had no sales only if you know that’s true.</p>
+<form id="daily-form">
+<fieldset class="daily-form" id="daily-controls" aria-label="Daily shop check inputs">
+<div class="grid">
+<div><label for="daily-shops">Expected shop IDs (one per line)</label>
+<textarea id="daily-shops" rows="3" maxlength="1100" required placeholder="Ameerpet&#10;Madhapur&#10;Kukatpally"></textarea>
+<label for="daily-zero">Confirmed zero-sales shop IDs (optional, one per line)</label>
+<textarea id="daily-zero" rows="2" maxlength="1100" placeholder="e.g. Madhapur" aria-describedby="daily-zero-help"></textarea>
+<p class="hint" id="daily-zero-help">Leave blank if unsure. Don’t select a CSV for a shop you confirm here.</p></div>
+<div><label for="daily-date">Sales date</label><input type="date" id="daily-date" required>
+<label for="daily-files">Shop CSVs received</label><input type="file" id="daily-files" accept=".csv,text/csv" multiple aria-describedby="daily-file-help">
+<p class="hint" id="daily-file-help">One CSV per shop. Each data row needs <code>store_id</code> and <code>order_date</code> (YYYY-MM-DD). Choose up to 16 files, 2 MiB each and 4 MiB total.</p></div>
+</div>
+<div class="actions"><button type="submit" id="daily-run">Check shop files</button>
+<button class="secondary" type="button" id="daily-sample">Try missing-shop sample</button>
+<button class="secondary" type="button" id="daily-corrected" hidden>Run sample with fourth file</button></div>
+<p class="hint">Your shop list is remembered in this browser after a manual check. Files aren’t saved. This check runs when you click, not on a schedule.</p>
+</fieldset>
+</form>
+<p id="daily-status" role="status" aria-live="polite"></p>
+<div id="daily-result" hidden>
+<p id="daily-summary" class="meta"></p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Shop</th><th scope="col">Check</th></tr></thead><tbody id="daily-rows"></tbody></table></div>
+<ul id="daily-issues" class="daily-issues" hidden></ul>
+<p class="hint">This confirms which shops reported, not whether every order or amount is correct.</p>
+</div>
+</section>
+<h2>Compare order IDs</h2>
+<p class="meta">Compare two order-level CSVs to find missing, extra, or repeated IDs.</p>
 <form id="comparison">
 <aside class="input-guide" aria-label="Before you compare">
 <p><strong>Before you compare:</strong> Use CSVs for the same shop and date range, with one row per order in each file.</p>
-<p>One row per item can repeat an order ID even when the export is correct. Use an order-level export instead. This app doesn't verify the shop or dates.</p>
+<p>One row per item can repeat an order ID even when the export is correct. Use an order-level export instead. This comparison doesn't verify the shop or dates.</p>
 </aside>
 <div class="grid">
 <fieldset><legend>01 · Source of record</legend><label for="source">Source CSV</label><input id="source" type="file" accept=".csv,text/csv" required>
@@ -447,6 +588,93 @@ const el = id => document.getElementById(id);
 const maxBytes = 2 * 1024 * 1024;
 const replayButtons = Array.from(document.querySelectorAll('button[data-replay]'));
 let downloadCsv = null;
+const dailyShopKey = 'export-replay.expected-shops.v1';
+const today = new Date();
+el('daily-date').value = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+  .map(n => String(n).padStart(2, '0')).join('-');
+try { el('daily-shops').value = localStorage.getItem(dailyShopKey) || ''; } catch {}
+function hideDailyResult() {
+  el('daily-result').hidden = true;
+  el('daily-rows').replaceChildren();
+  el('daily-issues').replaceChildren();
+  el('daily-corrected').hidden = true;
+}
+function showDailyResult(result) {
+  const status = el('daily-status');
+  status.className = result.all_accounted ? 'ready' : 'hold';
+  status.textContent = result.all_accounted ? 'All expected shops accounted for' : 'Hold the report: shop check incomplete';
+  el('daily-summary').textContent = (result.sample ? 'Synthetic sample · ' : '') +
+    result.day + ' · ' + result.accounted + ' of ' + result.shops.length + ' shops accounted for';
+  const body = el('daily-rows');
+  for (const shop of result.shops) {
+    const row = body.insertRow();
+    row.insertCell().textContent = shop.shop;
+    const names = shop.files.map(file => file.name + ' (' + file.rows + ' data rows)').join(', ');
+    const detail = {
+      received:'Received: ' + names,
+      zero:'Zero sales confirmed by you (no CSV)',
+      missing:'No valid file or zero-sales confirmation',
+      conflict: (shop.zero_confirmed ? 'Zero-sales confirmation conflicts with the CSV: ' : 'More than one CSV: ') + names
+    };
+    row.insertCell().textContent = detail[shop.state];
+  }
+  const issues = el('daily-issues');
+  issues.hidden = !result.issues.length;
+  for (const issue of result.issues) {
+    const item = document.createElement('li');
+    item.textContent = issue.file + ': ' + issue.reason;
+    issues.append(item);
+  }
+  el('daily-corrected').hidden = result.sample !== 'missing';
+  el('daily-result').hidden = false;
+}
+async function dailyPayload() {
+  const selected = Array.from(el('daily-files').files);
+  if (selected.length > 16 || selected.some(file => file.size > maxBytes) ||
+      selected.reduce((total, file) => total + file.size, 0) > 2 * maxBytes) {
+    throw Error('Use up to 16 files, 2 MiB each and 4 MiB in total.');
+  }
+  const files = [];
+  for (const file of selected) {
+    let text;
+    try { text = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()); }
+    catch { throw Error('Could not read ' + file.name + ' as UTF-8. Re-save it as CSV UTF-8.'); }
+    files.push({name:file.name, text});
+  }
+  const list = id => el(id).value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+  return {day:el('daily-date').value, expected:list('daily-shops'), zero:list('daily-zero'), files};
+}
+async function runDaily(sample) {
+  const controls = el('daily-controls');
+  const status = el('daily-status');
+  controls.disabled = true;
+  hideDailyResult();
+  status.className = '';
+  status.textContent = 'Checking shop files…';
+  try {
+    const payload = sample ? {sample} : await dailyPayload();
+    const response = await fetch('/arrivals', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'Could not check these shop files.');
+    showDailyResult(result);
+    if (!sample) {
+      try { localStorage.setItem(dailyShopKey, payload.expected.join('\n')); } catch {}
+    }
+  } catch (error) {
+    status.className = 'hold';
+    status.textContent = error.message || 'Could not check these shop files.';
+  } finally { controls.disabled = false; }
+}
+el('daily-form').addEventListener('submit', event => { event.preventDefault(); runDaily(null); });
+el('daily-form').addEventListener('input', () => {
+  if (!el('daily-result').hidden) {
+    hideDailyResult();
+    el('daily-status').className = '';
+    el('daily-status').textContent = 'Inputs changed. Check again for a fresh result.';
+  }
+});
+el('daily-sample').addEventListener('click', () => runDaily('missing'));
+el('daily-corrected').addEventListener('click', () => runDaily('complete'));
 async function readFile(role) {
   const file = el(role).files[0];
   if (!file || file.size > maxBytes) throw Error('Choose a ' + role + ' CSV no larger than 2 MiB.');
@@ -623,7 +851,7 @@ class App(BaseHTTPRequestHandler):
         if not self.allowed_host() or self.headers.get("Origin") not in (None, local):
             self.reply(403, '{"error":"Only local requests are accepted."}')
             return
-        if self.path != "/compare":
+        if self.path not in ("/compare", "/arrivals"):
             self.reply(404, '{"error":"Page not found."}')
             return
         if self.headers.get_content_type() != "application/json":
@@ -631,11 +859,13 @@ class App(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= MAX_REQUEST:
+            if not 0 < size <= (MAX_ARRIVAL_REQUEST if self.path == "/arrivals" else MAX_REQUEST):
                 self.reply(413, '{"error":"The request is empty or too large."}')
                 return
             request = json.loads(self.rfile.read(size).decode("utf-8"))
-            if isinstance(request, dict) and "case" in request:
+            if self.path == "/arrivals":
+                result = check_arrivals(request)
+            elif isinstance(request, dict) and "case" in request:
                 result = run_replay_case(request["case"])
             elif isinstance(request, dict) and request.get("demo") is True:
                 result = run_replay_case("sample")

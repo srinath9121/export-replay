@@ -1,0 +1,116 @@
+"use strict";
+const el = id => document.getElementById(id);
+
+function make(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+async function runSample(sample) {
+  let response;
+  try {
+    response = await fetch("/api/demo", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({sample})
+    });
+  } catch {
+    throw Error("Could not reach the check. Reload the page and try again.");
+  }
+  if (!response.headers.get("Content-Type")?.includes("application/json")) {
+    throw Error("The check could not start. Reload the page and try again.");
+  }
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || "The sample check failed.");
+  return result;
+}
+
+function status(section, text, note, tone = "") {
+  el(section + "-status").textContent = text;
+  el(section + "-status").className = ("status-label " + tone).trim();
+  el(section + "-note").textContent = note;
+}
+
+const shopStart = el("shops-start");
+const shopFix = el("shops-fix");
+async function runShops(corrected) {
+  const rows = el("shops-rows");
+  const trail = el("shops-trail");
+  shopStart.disabled = shopFix.disabled = true;
+  rows.hidden = true;
+  trail.hidden = true;
+  status("shops", "Checking shop files…", "Reading the fictional inputs.");
+  let returnFocus = false;
+  try {
+    const result = await runSample(corrected ? "shops-complete" : "shops-missing");
+    rows.replaceChildren();
+    for (const shop of result.shops) {
+      const row = make("li");
+      const label = shop.state === "received" ? "File received" : shop.state === "missing" ? "File missing" : shop.state;
+      row.append(make("span", shop.shop), make("span", label, "entry-state " + shop.state));
+      rows.append(row);
+    }
+    const missing = result.shops.filter(shop => shop.state === "missing").map(shop => shop.shop);
+    const count = result.accounted + " of " + result.shops.length + " shops accounted for";
+    status("shops", result.all_accounted ? count : "Hold: " + count,
+      result.all_accounted ? "Every expected shop reported. Order contents are checked separately." :
+      "Still waiting for: " + missing.join(", ") + ".", result.all_accounted ? "good" : "hold");
+    shopFix.hidden = result.all_accounted;
+    shopStart.textContent = result.all_accounted ? "Replay from the start" : "Check shop files";
+    shopStart.classList.toggle("secondary", !shopFix.hidden);
+    rows.hidden = false;
+    if (result.all_accounted) {
+      trail.textContent = "First check: 3 of 4. After the Kukatpally file arrived: 4 of 4.";
+      trail.hidden = false;
+      returnFocus = corrected;
+    }
+  } catch (error) {
+    status("shops", "Couldn’t check the sample", error.message, "hold");
+  } finally {
+    shopStart.disabled = shopFix.disabled = false;
+    if (returnFocus) shopStart.focus();
+  }
+}
+shopStart.addEventListener("click", () => runShops(false));
+shopFix.addEventListener("click", () => runShops(true));
+
+function addFinding(target, finding) {
+  const detail = make("details");
+  const label = finding.kind === "Missing" ? "Missing from report: " :
+    finding.kind === "Duplicate" ? "Repeated in report: " : finding.kind + ": ";
+  detail.append(make("summary", label + finding.id));
+  const proof = make("div", undefined, "proof");
+  for (const file of finding.evidence) {
+    const column = make("div");
+    column.append(make("h3", file.role));
+    if (!file.row_count) column.append(make("p", "No matching order.", "small"));
+    for (const row of file.rows) {
+      const lines = row.start === row.end ? "CSV line " + row.start : "CSV lines " + row.start + "–" + row.end;
+      column.append(make("p", lines, "small"), make("pre", row.text));
+    }
+    proof.append(column);
+  }
+  detail.append(proof);
+  target.append(detail);
+}
+
+el("orders-run").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const rows = el("orders-rows");
+  button.disabled = true;
+  rows.hidden = true;
+  status("orders", "Comparing sample orders…", "Reading the fictional source and report.");
+  try {
+    const result = await runSample("equal-total");
+    rows.replaceChildren();
+    for (const finding of result.findings) addFinding(rows, finding);
+    const count = result.finding_count + (result.finding_count === 1 ? " issue found" : " issues found");
+    status("orders", count, "Open a finding to see the original sample rows.", "hold");
+    rows.hidden = false;
+  } catch (error) {
+    status("orders", "Couldn’t compare the sample", error.message, "hold");
+  } finally {
+    button.disabled = false;
+  }
+});
