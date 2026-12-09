@@ -1,2 +1,31 @@
-# export-replay
-Compare order-export CSVs locally and trace each discrepancy to its original rows.
+# Export Replay
+
+Two exports can have the same row count and still disagree. Export Replay compares the order IDs in a source export and a report, then points to the original CSV lines behind each finding.
+
+## Try it in a minute
+
+Use Python 3.11 or newer. No packages or API keys are needed.
+
+```powershell
+python .\export_replay_app.py
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) and click **Replay equal row counts**. Both files have four rows, but the report is missing order `4103` and repeats `4102`. Click **Inspect rows** for `4102` to see one matching source row and two matching report rows. **Download findings** saves the discrepancies and their line numbers as a separate CSV.
+
+This case uses synthetic data. [Daton's release notes](https://help.sarasanalytics.com/en_US/2026/daton-january-2026) document missed order IDs at an extraction batch boundary. The matching row counts and repeated order are intentionally added to this example; they aren't claims about that incident.
+
+## Compare your own exports
+
+- Choose two UTF-8 CSVs covering the same shop and date range. Each file should have **one row per order**, not one row per item. Select the actual ID column name in each file. Each input is limited to 2 MiB and 25,000 data rows.
+- The app compares IDs as written, including leading zeroes. It does not check shop, dates or amounts, and it cannot spot an order that is missing from both inputs.
+- The server runs on your computer and processes both inputs in memory. It does not send the CSVs online or save them. The findings download includes order IDs and line references, but not the original rows. Keep real exports, results and screenshots out of the repository.
+
+## How the comparison works
+
+Python validates the input and tracks original line numbers. In-memory SQLite uses `EXCEPT` in both directions to find missing and extra IDs, and `GROUP BY` with `HAVING COUNT(*) > 1` to find repeated IDs separately in each file. The browser shows those results alongside previews from the original CSV.
+
+Run the checks on synthetic data:
+
+```powershell
+python -m unittest -v test_export_replay_app
+```

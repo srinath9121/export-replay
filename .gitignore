@@ -1,0 +1,19 @@
+# Real inputs and local results. Built-in replays use inline synthetic data.
+*.[cC][sS][vV]
+*.[tT][sS][vV]
+*.[xX][lL][sS]
+*.[xX][lL][sS][xX]
+*.db
+*.sqlite
+*.sqlite3
+/data/
+/exports/
+/downloads/
+
+# Local settings and Python-generated files.
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
