@@ -29,10 +29,11 @@ def check(files):
     rows = {name: list(csv.DictReader(io.StringIO(text))) for name, text in raw.items()}
     require(all(len(records) == SIZE for records in rows.values()),
             "Expected 10,000 rows in each CSV.")
-    result = compare_files({
+    payload = {
         role: {"name": name, "column": "order_id", "text": raw[name]}
         for role, name in (("source", SOURCE), ("report", REPORT))
-    })
+    }
+    result = compare_files(payload)
     actual = {
         kind: {f["id"] for f in result["findings"] if f["kind"] == kind}
         for kind in ("Missing", "Extra", "Duplicate")
@@ -57,8 +58,19 @@ def check(files):
     print("Rows per file: 10,000")
     print(f"Detected by app: {result['missing']} missing, {result['extra']} extra, "
           f"{result['duplicates']} duplicate groups.")
-    print(f"Planted, not detected by app: {len(AMOUNT_CHANGED)} amount changes, "
-          f"{len(STATUS_CHANGED)} status changes.")
+    amount_result = compare_files({**payload, "compare_amounts": True})
+    changed = [f for f in amount_result["findings"] if f["kind"] == "Amount changed"]
+    require({f["id"] for f in changed} == ids(AMOUNT_CHANGED)
+            and amount_result["amount_check"] == {
+                "compared": len(matched), "changed": len(AMOUNT_CHANGED),
+                "uncheckable": 0, "skipped_repeated": len(DUPLICATED),
+            }, "App amount findings differ from the benchmark's expected results.")
+    for f in changed:
+        left, right = f["lines"]
+        require(rows[SOURCE][left - 2]["order_id"] == rows[REPORT][right - 2]["order_id"] == f["id"],
+                "Amount finding points to the wrong source or report line.")
+    print(f"Amount check: {len(changed)} changed among {len(matched):,} matched orders.")
+    print(f"Planted status changes (not compared): {len(STATUS_CHANGED)}.")
 
 
 def main():

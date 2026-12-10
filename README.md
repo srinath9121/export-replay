@@ -1,6 +1,6 @@
 # <img src="vercel-demo/public/logo.svg" width="32" height="32" alt="" /> Export Replay
 
-**Check before you send.** Find out whether every expected shop reported, then see which order IDs went missing, appeared unexpectedly, or repeated in a report.
+**Check before you send.** Find out whether every expected shop reported, then see which order IDs went missing, appeared unexpectedly, or repeated in a report. Optionally check whether matched INR order totals changed.
 
 [Try the live demo](https://export-replay.vercel.app/)
 
@@ -9,6 +9,7 @@
 | **Daily shop check** | Three of four shops have reported. Add the missing Kukatpally file and rerun the check: **3 of 4 → 4 of 4**. |
 | **Equal totals, different orders** | Four rows and ₹3,307.50 on both sides, yet order `4103` is missing and `4102` repeats. Open either finding to see the original sample rows. |
 | **240-order daily report** | Each of four fictional shops has the same subtotal in both exports. The order IDs still reveal 3 missing, 2 repeated, and 1 extra. Download the [source fixture](vercel-demo/public/samples/source-240.csv) and [report fixture](vercel-demo/public/samples/report-240.csv) to check the evidence. |
+| **10,000-row amount check** | Six matched orders change by ₹25.00 each. Open a finding to see both rows. [Try the amount check](https://export-replay.vercel.app/#amounts). |
 
 The web demo runs the same Python checks as the local app, but accepts **only built-in fictional cases**. It has no file upload. Run the local app for real files.
 
@@ -25,6 +26,8 @@ python .\export_replay_app.py
 **Daily shop check:** Pick a sales date and list the expected shop IDs, one per line. Select one UTF-8 CSV per shop. Each data row must have the matching `store_id` and `order_date` (`YYYY-MM-DD`). A missing or empty file does not confirm zero sales; add a shop to the zero-sales list only if you have independent confirmation.
 
 **Compare order IDs:** Choose a source and report for the same shop and date range, with one row per order. Click **Inspect rows** to see the evidence or **Download findings** for a CSV of findings and line references.
+
+**Compare INR order totals:** Turn this on only for two order-level CSVs covering the same shops and date range and using the same definition of total (for example, both include tax and shipping). Both files need `order_date` (YYYY-MM-DD) and `order_total_inr` (plain non-negative decimals with at most two decimal places). Order IDs repeated on either side are skipped for amounts. Blank or invalid amounts and mismatched dates are marked as not checked. [Shopify's raw order export](https://help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders) can contain one row per item, so prepare a one-row-per-order export before comparing it.
 
 This four-row replay was inspired by [Daton's documented batch-boundary issue](https://help.sarasanalytics.com/en_US/2026/daton-january-2026). The equal totals, sample IDs, and repeated order are fictional additions.
 
@@ -43,12 +46,12 @@ Click **Try 10,000-row sample** in the app to run the benchmark without download
 | Orders missing from the report | 12 | Yes |
 | Extra order IDs in the report | 5 | Yes |
 | Repeated IDs in the report | 7 | Yes |
-| Amount changes on otherwise matched orders | 6 | Not yet |
+| Amount changes on otherwise matched orders | 6 | Yes, with amount checking on |
 | Status changes on otherwise matched orders | 4 | Not yet |
 
-Both files still have 10,000 rows: the 5 extra IDs and 7 repetitions offset the 12 missing ones. The amount and status changes are on IDs that occur once in each file. They are included to make the current app's limits easy to verify, not as features it already supports.
+Both files still have 10,000 rows: the 5 extra IDs and 7 repetitions offset the 12 missing ones. The amount and status changes are on IDs that occur once in each file. Use **Try the amount check** for all six amount changes. Status changes are still outside the check.
 
-Run the benchmark check to verify the files, planted discrepancies, and the app's ID results. To regenerate the exact CSVs, add `--write`; it writes only the two benchmark filenames.
+Run the benchmark check to verify the files, planted discrepancies, and the app's ID and amount results. To regenerate the exact CSVs, add `--write`; it writes only the two benchmark filenames.
 
 ```powershell
 python .\benchmark.py
@@ -57,7 +60,7 @@ python .\benchmark.py
 ## Compare your own exports
 
 - Use UTF-8 CSVs with up to 2 MiB and 25,000 data rows per file. The shop check accepts up to 16 files and 4 MiB total.
-- The shop check verifies which shops reported for the selected date, not whether their files contain every order. The order comparison checks IDs as written, including leading zeroes. It does not verify amounts, statuses, or orders missing from both inputs.
+- The shop check verifies which shops reported for the selected date, not whether their files contain every order. IDs are compared as written, including leading zeroes. The optional amount check compares exact paise for unambiguous same-date matches. Neither check verifies status, refunds, or orders missing from both inputs.
 - Local uploads are not saved or sent online. Findings downloads contain order IDs and line references, not raw rows. Keep real exports, findings, and screenshots out of this repository.
 
 ## How the comparison works
@@ -80,6 +83,6 @@ Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser whi
 
 ## Hosting
 
-Vercel deploys this repository from `main`. [The deployment config](vercel.json) publishes only the demo assets, two fictional CSV downloads, and the sample-only Python endpoint. No database or API keys are required.
+Vercel deploys this repository from `main`. [The deployment config](vercel.json) serves only demo assets, two fictional CSV downloads, and an endpoint restricted to predefined sample names. No database or API keys are required.
 The public demo uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for page views.
 The tracked page URL excludes query strings and fragments. Analytics does not receive CSV contents or sample clicks. The local app and preview do not use analytics.
