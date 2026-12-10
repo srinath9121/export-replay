@@ -1,7 +1,16 @@
-"""Export Replay: run with python export_replay_app.py, then open the local URL."""
+"""Export Replay local amount beta.
+
+Run this file with Python 3.11+, then open http://127.0.0.1:8765.
+In the Replay library choose "Try the amount check" for synthetic evidence.
+For your own exports, use one row per order and matched report scope.
+The optional INR check expects order_date (YYYY-MM-DD) and order_total_inr
+(a non-negative INR total with at most two decimal places). Raw item-level
+exports, other currencies, and payment/refund reconciliation are not supported.
+"""
 import csv
 import io
 import json
+import re
 import sqlite3
 from contextlib import closing
 from datetime import date, timedelta
@@ -78,7 +87,7 @@ def generate_benchmark():
 
 
 
-def benchmark_replay():
+def benchmark_replay(compare_amounts=False):
     files = generate_benchmark()
     inputs = {
         role: {"name": name, "column": "order_id", "text": files[name].decode("utf-8")}
@@ -94,6 +103,11 @@ def benchmark_replay():
     for n in sorted(DUPLICATED):
         line = n + 1 - sum(m < n for m in MISSING) + sum(d < n for d in DUPLICATED)
         expected.append(("Duplicate", order_id(n), "Report", (line, line + 1)))
+    if compare_amounts:
+        inputs["compare_amounts"] = True
+        for n in sorted(AMOUNT_CHANGED):
+            report_line = n + 1 - sum(m < n for m in MISSING) + sum(d < n for d in DUPLICATED)
+            expected.append(("Amount changed", order_id(n), "Both", (n + 1, report_line)))
     return inputs, (SIZE, SIZE, tuple(expected))
 
 
@@ -157,11 +171,21 @@ REPLAY_CASES = {
         "button_id": "demo",
         "button_text": "Try 10,000-row sample",
     },
+    "benchmark-amounts": {
+        "title": "10,000-row amount check",
+        "note": "Six otherwise matched orders have a ₹25.00 change. Status changes are not compared.",
+        "context": "The same fictional 10,000-row files, this time with the optional amount check.",
+        "simulation": "Open a flagged order to see both original rows and the exact difference.",
+        "provenance": "Synthetic benchmark",
+        "expected_summary": "6 changed amounts · 24 ID findings",
+        "button_id": "amount-case",
+        "button_text": "Try the amount check",
+    },
 }
 
 
-def read_orders(file, role):
-    """Return exact IDs with their physical CSV line ranges, plus the original text."""
+def read_orders(file, role, compare_amounts=False):
+    """Return order IDs, original line ranges, and optional order-level values."""
     if not isinstance(file, dict):
         raise ValueError(f"Choose a {role.lower()} CSV.")
     raw, column, name = (file.get(key) for key in ("text", "column", "name"))
@@ -179,6 +203,13 @@ def read_orders(file, role):
         if header.count(column) != 1:
             raise ValueError(f"{label}: expected one column named {column!r}.")
         index = header.index(column)
+        order_values = {}
+        if compare_amounts:
+            for required in ("order_date", "order_total_inr"):
+                if header.count(required) != 1 or required == column:
+                    raise ValueError(f"{label}: the amount check needs a separate {required!r} column.")
+            date_index = header.index("order_date")
+            amount_index = header.index("order_total_inr")
         orders = []
         while True:
             line = reader.line_num + 1
@@ -195,11 +226,66 @@ def read_orders(file, role):
             if len(order_id) > 256:
                 raise ValueError(f"{label}, line {line}: the order ID exceeds 256 characters.")
             orders.append((order_id, line, reader.line_num))
+            if compare_amounts:
+                order_values[line] = (row[date_index].strip(), row[amount_index].strip())
             if len(orders) > MAX_ROWS:
                 raise ValueError(f"{label}: use no more than 25,000 data rows.")
-        return orders, raw
+        return orders, raw, order_values
     except csv.Error as error:
         raise ValueError(f"{label}: could not read CSV near line {reader.line_num}.") from error
+
+
+def parse_paise(value):
+    """Read a non-negative decimal INR amount without using floating point."""
+    if not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,2})?", value):
+        return None
+    whole, _, fraction = value.partition(".")
+    return int(whole) * 100 + int(fraction.ljust(2, "0"))
+
+
+def is_iso_day(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def compare_order_amounts(locations, order_values):
+    """Check amount only when exactly one row on each side describes the same day."""
+    source, report = locations["Source"], locations["Report"]
+    summary = {"compared": 0, "changed": 0, "uncheckable": 0, "skipped_repeated": 0}
+    findings = []
+    for key in sorted(source.keys() & report.keys()):
+        if len(source[key]) != 1 or len(report[key]) != 1:
+            summary["skipped_repeated"] += 1
+            continue
+        lines = [source[key][0][0], report[key][0][0]]
+        source_day, source_amount = order_values["Source"][lines[0]]
+        report_day, report_amount = order_values["Report"][lines[1]]
+        before, after = parse_paise(source_amount), parse_paise(report_amount)
+        reasons = []
+        if not (is_iso_day(source_day) and is_iso_day(report_day)):
+            reasons.append("Use a valid YYYY-MM-DD order date in both files.")
+        elif source_day != report_day:
+            reasons.append("The order dates differ.")
+        for role, raw, paise in (("Source", source_amount, before), ("Report", report_amount, after)):
+            if paise is None:
+                reason = "is blank" if not raw else "is not a valid INR amount"
+                reasons.append(f"{role} amount {reason}.")
+        item = {"id": key, "file": "Both", "lines": lines, "row_count": 2}
+        if reasons:
+            summary["uncheckable"] += 1
+            findings.append({**item, "kind": "Amount not checked", "detail": " ".join(reasons)})
+            continue
+        summary["compared"] += 1
+        if before == after:
+            continue
+        summary["changed"] += 1
+        delta = after - before
+        change = ("+" if delta > 0 else "−") + "₹" + amount(abs(delta))
+        detail = f"Source ₹{amount(before)} → Report ₹{amount(after)} ({change})"
+        findings.append({**item, "kind": "Amount changed", "detail": detail})
+    return summary, findings
 
 
 def findings_csv(findings, file_names):
@@ -215,11 +301,14 @@ def findings_csv(findings, file_names):
     writer = csv.writer(output, quoting=csv.QUOTE_ALL)
     writer.writerow(("finding_type", "order_id", "file_role", "file_name", "csv_line_numbers"))
     for item in findings:
-        writer.writerow((
-            item["kind"], spreadsheet_text(item["id"]), item["file"],
-            spreadsheet_text(file_names[item["file"]]),
-            "; ".join(str(line) for line in item["lines"]),
-        ))
+        evidence = ([(role, [line]) for role, line in zip(("Source", "Report"), item["lines"])]
+                    if item["file"] == "Both" else [(item["file"], item["lines"])])
+        for role, lines in evidence:
+            writer.writerow((
+                item["kind"], spreadsheet_text(item["id"]), role,
+                spreadsheet_text(file_names[role]),
+                "; ".join(str(line) for line in lines),
+            ))
     return output.getvalue()
 
 
@@ -227,8 +316,9 @@ def compare_files(payload):
     """Validate both files, then run the comparison against in-memory SQLite."""
     if not isinstance(payload, dict):
         raise ValueError("Choose two CSV files.")
-    source, source_text = read_orders(payload.get("source"), "Source")
-    report, report_text = read_orders(payload.get("report"), "Report")
+    compare_amounts = payload.get("compare_amounts") is True
+    source, source_text, source_values = read_orders(payload.get("source"), "Source", compare_amounts)
+    report, report_text, report_values = read_orders(payload.get("report"), "Report", compare_amounts)
     findings = []
     with closing(sqlite3.connect(":memory:")) as db:
         db.execute("CREATE TABLE source (order_id TEXT NOT NULL, line_no INTEGER)")
@@ -271,6 +361,11 @@ def compare_files(payload):
                 duplicate_count += 1
                 add("Duplicate", order_id, role)
 
+    amount_result = {}
+    if compare_amounts:
+        summary, amount_findings = compare_order_amounts(locations, {"Source": source_values, "Report": report_values})
+        findings.extend(amount_findings)
+        amount_result["amount_check"] = summary
     file_names = {role: payload[role.lower()]["name"][:150] for role in ("Source", "Report")}
     # Use the same newline handling as the CSV reader, including quoted multiline fields.
     raw_lines = {role: io.StringIO(raw, newline="").readlines()
@@ -292,6 +387,7 @@ def compare_files(payload):
         return {"role": role, "file_name": file_names[role], "row_count": len(spans), "rows": previews}
 
     return {
+        **amount_result,
         "source_rows": len(source), "report_rows": len(report),
         "missing": len(missing), "extra": len(extra), "duplicates": duplicate_count,
         "finding_count": len(findings),
@@ -308,7 +404,8 @@ def run_replay_case(case_id):
     if not isinstance(case_id, str) or case_id not in REPLAY_CASES:
         raise ValueError("Unknown replay case.")
     case = REPLAY_CASES[case_id]
-    inputs, expected = (benchmark_replay() if case_id == "benchmark"
+    inputs, expected = (benchmark_replay(case_id == "benchmark-amounts")
+                        if case_id in ("benchmark", "benchmark-amounts")
                         else (case["inputs"], case["expected"]))
     result = compare_files(inputs)
     actual = (
@@ -428,7 +525,7 @@ def check_arrivals(payload):
 
 def render_replay_cards():
     cards = []
-    for case_id in ("equal-counts", "benchmark"):
+    for case_id in ("equal-counts", "benchmark", "benchmark-amounts"):
         case = REPLAY_CASES[case_id]
         sourced = "reference_url" in case
         provenance = case.get("provenance", "Inspired by a documented incident")
@@ -544,8 +641,8 @@ button.secondary{color:var(--brand);background:var(--white);border-color:var(--l
 <p class="hint">This confirms which shops reported, not whether every order or amount is correct.</p>
 </div>
 </section>
-<h2>Compare order IDs</h2>
-<p class="meta">Compare two order-level CSVs to find missing, extra, or repeated IDs.</p>
+<h2>Compare order files</h2>
+<p class="meta">Find missing, extra, or repeated IDs. Optionally compare INR order totals.</p>
 <form id="comparison">
 <aside class="input-guide" aria-label="Before you compare">
 <p><strong>Before you compare:</strong> Use CSVs for the same shop and date range, with one row per order in each file.</p>
@@ -557,6 +654,11 @@ button.secondary{color:var(--brand);background:var(--white);border-color:var(--l
 <fieldset><legend>02 · Report to verify</legend><label for="report">Report CSV</label><input id="report" type="file" accept=".csv,text/csv" required>
 <label for="report-key">Report ID column</label><input id="report-key" type="text" value="order_id" maxlength="100" required></fieldset>
 </div>
+<fieldset><legend>03 · Optional amount check</legend>
+<label for="compare-amounts"><input id="compare-amounts" type="checkbox" style="width:auto"> Compare INR order totals</label>
+<p class="hint">Both files need <code>order_date</code> (YYYY-MM-DD) and <code>order_total_inr</code> (e.g. 1250.50).
+Enable only if the files cover the same shops and date range and use the same definition of total.</p>
+</fieldset>
 <div class="actions">
 <button id="run" type="submit">Compare files</button>
 </div>
@@ -576,12 +678,13 @@ button.secondary{color:var(--brand);background:var(--white);border-color:var(--l
 <div class="metric"><b id="extra"></b><span>Extra in report</span></div>
 <div class="metric"><b id="duplicates"></b><span>Duplicate ID groups</span></div>
 </div>
+<p id="amount-summary" class="meta" hidden></p>
 <div id="evidence" class="panel" hidden>
 <div class="panel-head"><h2>Where to look</h2><button id="download" class="secondary" type="button">Download findings (.csv)</button></div>
 <p id="shown" class="meta"></p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Finding</th><th scope="col">Order ID</th><th scope="col">File</th><th scope="col">CSV line(s)</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
-<p class="hint">Only IDs are compared, as written. A match does not verify amounts, dates, or whether both exports missed the same orders.</p>
+<p id="comparison-limit" class="hint"></p>
 </section>
 </main><script>
 const el = id => document.getElementById(id);
@@ -685,8 +788,18 @@ async function readFile(role) {
 }
 function show(result, sourceName, reportName) {
   const count = result.finding_count;
-  el('status').textContent = count ? 'Differences found' :
-    (!result.source_rows && !result.report_rows ? 'Both exports contain no order rows' : 'No order ID differences found');
+  const amounts = result.amount_check;
+  el('status').textContent = count ? 'Findings to review' :
+    (!result.source_rows && !result.report_rows ? 'Both exports contain no order rows' :
+      amounts ? 'No differences in the checked IDs or amounts' : 'No order ID differences found');
+  const amountSummary = el('amount-summary');
+  amountSummary.hidden = !amounts;
+  amountSummary.textContent = amounts ? 'Amount changes: ' + amounts.changed + ' · Amounts compared: ' +
+    amounts.compared + ' · Uncheckable pairs: ' + amounts.uncheckable + ' · Repeated IDs skipped: ' +
+    amounts.skipped_repeated : '';
+  el('comparison-limit').textContent = amounts ?
+    'Only orders with one row and the same valid date in both files can be compared. Status, overall date range, and orders missing from both files are not verified.' :
+    'Only IDs are compared, as written. A match does not verify amounts, dates, or whether both exports missed the same orders.';
   const replay = result.replay;
   el('metadata').textContent = (replay ? replay.title + ' · ' : '') +
     'Source: ' + sourceName + ' (' + result.source_rows + ' rows) · Report: ' + reportName + ' (' + result.report_rows + ' rows)';
@@ -700,8 +813,17 @@ function show(result, sourceName, reportName) {
   rows.replaceChildren();
   for (const [index, item] of result.findings.entries()) {
     const row = rows.insertRow();
-    const lines = item.lines.join(', ') + (item.row_count > item.lines.length ? ' and more' : '');
-    for (const value of [item.kind, item.id, item.file]) row.insertCell().textContent = value;
+    const lines = item.file === 'Both' ? 'Source ' + item.lines[0] + ' · Report ' + item.lines[1] :
+      item.lines.join(', ') + (item.row_count > item.lines.length ? ' and more' : '');
+    const kindCell = row.insertCell();
+    kindCell.textContent = item.kind;
+    if (item.detail) {
+      const detail = document.createElement('div');
+      detail.className = 'meta';
+      detail.textContent = item.detail;
+      kindCell.append(detail);
+    }
+    for (const value of [item.id, item.file]) row.insertCell().textContent = value;
     const lineCell = row.insertCell();
     const lineText = document.createElement('div');
     lineText.textContent = lines;
@@ -779,7 +901,8 @@ async function compare(caseId) {
   el('status').className = '';
   el('status').textContent = 'Comparing…';
   try {
-    const payload = caseId ? {case:caseId} : {source:await readFile('source'), report:await readFile('report')};
+    const payload = caseId ? {case:caseId} : {source:await readFile('source'), report:await readFile('report'),
+      compare_amounts:el('compare-amounts').checked};
     const response = await fetch('/compare', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Unable to compare these files.');

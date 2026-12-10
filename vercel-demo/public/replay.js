@@ -78,8 +78,11 @@ shopFix.addEventListener("click", () => runShops(true));
 function addFinding(target, finding) {
   const detail = make("details");
   const label = finding.kind === "Missing" ? "Missing from report: " :
-    finding.kind === "Duplicate" ? "Repeated in report: " : "Extra in report: ";
+    finding.kind === "Duplicate" ? "Repeated in " + finding.file.toLowerCase() + ": " :
+    finding.kind === "Amount changed" ? "Amount changed: " :
+    finding.kind === "Amount not checked" ? "Amount not checked: " : "Extra in report: ";
   detail.append(make("summary", label + finding.id));
+  if (finding.detail) detail.append(make("p", finding.detail, "small"));
   const proof = make("div", undefined, "proof");
   for (const file of finding.evidence) {
     const column = make("div");
@@ -136,6 +139,32 @@ el("medium-run").addEventListener("click", async event => {
     rows.hidden = totals.hidden = false;
   } catch (error) {
     status("medium", "Could not check the sample", error.message, "hold");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+el("amounts-run").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const rows = el("amounts-rows");
+  rows.hidden = true;
+  button.disabled = true;
+  status("amounts", "Checking order amounts…", "Comparing matched orders in both fictional exports.");
+  try {
+    const result = await runSample("amount-benchmark");
+    if (!result.replay.matches_expected) throw Error("The replay did not match its expected results.");
+    const counts = result.amount_check;
+    const changed = counts.changed + (counts.changed === 1 ? " amount changed" : " amounts changed");
+    rows.replaceChildren();
+    for (const finding of result.findings) {
+      if (finding.kind === "Amount changed" || finding.kind === "Amount not checked") addFinding(rows, finding);
+    }
+    const compared = counts.compared.toLocaleString("en-IN");
+    status("amounts", changed, compared + " matched orders checked. " +
+      counts.skipped_repeated + " repeated IDs skipped. Open a finding for both rows.", counts.changed ? "hold" : "good");
+    rows.hidden = false;
+  } catch (error) {
+    status("amounts", "Couldn’t check the sample", error.message, "hold");
   } finally {
     button.disabled = false;
   }

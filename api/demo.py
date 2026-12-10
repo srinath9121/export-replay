@@ -58,6 +58,8 @@ def medium_replay():
 def run_sample(sample):
     if sample == "medium-orders":
         return medium_replay()
+    if sample == "amount-benchmark":
+        return run_replay_case("benchmark-amounts")
     if sample in ("shops-missing", "shops-complete"):
         return check_arrivals({"sample": "missing" if sample == "shops-missing" else "complete"})
     if sample == "equal-total":

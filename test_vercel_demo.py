@@ -53,6 +53,31 @@ class DemoTests(unittest.TestCase):
         self.assertTrue(result["replay"]["matches_expected"])
         self.assertEqual(result["findings"][1]["lines"], [3, 4])
 
+    def test_amount_replay_matches_all_six_and_shows_both_rows(self):
+        with urlopen(self.base + "/", timeout=5) as response:
+            body = response.read().decode()
+        self.assertIn('id="amounts-run"', body)
+        self.assertNotIn('type="file"', body)
+        result = self.call({"sample": "amount-benchmark"})
+        self.assertEqual((result["source_rows"], result["report_rows"]), (10_000, 10_000))
+        self.assertTrue(result["replay"]["matches_expected"])
+        self.assertEqual(result["amount_check"], {
+            "compared": 9981, "changed": 6, "uncheckable": 0, "skipped_repeated": 7,
+        })
+        findings = [f for f in result["findings"] if f["kind"] == "Amount changed"]
+        self.assertEqual(len(findings), 6)
+        self.assertTrue(all(e["rows"][0]["text"].startswith(f["id"] + ",")
+                            for f in findings for e in f["evidence"]))
+        self.assertTrue(all(f["detail"].endswith("(+₹25.00)") for f in findings))
+
+    def test_amount_endpoint_still_rejects_non_sample_input(self):
+        for body in ({"sample": "amount-benchmark", "files": []},
+                     {"sample": "amount-benchmark", "compare_amounts": True},
+                     {"sample": "private-file"}):
+            with self.subTest(body=body), self.assertRaises(HTTPError) as ctx:
+                self.call(body)
+            self.assertEqual(ctx.exception.code, 400)
+
     def test_does_not_accept_file_data(self):
         with self.assertRaises(HTTPError) as ctx:
             self.call({"sample": "equal-total", "files": []})

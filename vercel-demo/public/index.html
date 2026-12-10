@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Replay two fictional order export checks before a daily report goes out.">
+<meta name="description" content="Replay fictional shop, order ID, and amount checks before a daily report goes out.">
 <title>Export Replay | Check before you send</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="/replay.css">
@@ -24,10 +24,11 @@
   <section class="intro" aria-labelledby="intro-title">
     <p class="kicker">DAILY SALES REPORTS</p>
     <h1 id="intro-title">Check before<br>you send.</h1>
-    <p class="lead">First, make sure every shop reported. Then check that every order in the source made it into the report.</p>
+    <p class="lead">First, make sure every shop reported. Then check that the right orders and amounts made it into the report.</p>
     <div class="intro-links">
       <a class="jump" href="#shops">Start with the shop check <span aria-hidden="true">↓</span></a>
       <a class="jump" href="#medium">Jump to the 240-order case <span aria-hidden="true">↓</span></a>
+      <a class="jump" href="#amounts">Try the amount check <span aria-hidden="true">↓</span></a>
     </div>
   </section>
   <div class="workspace">
@@ -95,9 +96,25 @@
         <div id="medium-rows" class="order-list" hidden></div>
       </div>
     </section>
+    <section class="check" id="amounts" aria-labelledby="amounts-heading">
+      <div class="section-copy">
+        <p class="kicker">04 / AMOUNT CHECK</p>
+        <h2 id="amounts-heading">Same order. Different amount.</h2>
+        <p>An order can appear in both files and still have the wrong total. Check 10,000 fictional rows per file and open a flagged order to see the difference down to the paisa.</p>
+        <div class="actions"><button id="amounts-run" type="button">Check sample amounts</button></div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><span>INR ORDER TOTALS</span><span>10,000 ROWS EACH</span></div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="amounts-status" class="status-label">Not checked yet</p>
+          <p id="amounts-note" class="small">Amounts are compared only if an order appears once on each side and the dates match.</p>
+        </div>
+        <div id="amounts-rows" class="order-list" hidden></div>
+      </div>
+    </section>
   </div>
   <footer>
-    <p>Fictional files. Nothing to upload. For your own data, use the local app. This demo uses <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel Web Analytics</a> for page views.</p>
+    <p>Fictional files. Nothing to upload. For your own data, <a href="https://github.com/srinath9121/export-replay#try-it-in-a-minute" target="_blank" rel="noopener noreferrer">run the local beta</a>. This demo uses <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel Web Analytics</a> for page views.</p>
     <a href="https://github.com/srinath9121/export-replay" target="_blank" rel="noopener noreferrer">GitHub &amp; local setup ↗</a>
   </footer>
 </main>
