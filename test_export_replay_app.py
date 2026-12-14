@@ -7,7 +7,8 @@ from http.server import ThreadingHTTPServer
 from threading import Thread
 from urllib.request import Request, urlopen
 
-from export_replay_app import AMOUNT_CHANGED, App, compare_files, order_id, run_replay_case
+from export_replay_app import (AMOUNT_CHANGED, MAX_COMPARE_FILE, MAX_COMPARE_ROWS, App, PAGE,
+                               compare_files, order_id, run_replay_case)
 
 
 def compare(source, report, amounts=False):
@@ -19,6 +20,18 @@ def compare(source, report, amounts=False):
 
 
 class ExportReplayTests(unittest.TestCase):
+    def test_compare_page_uses_the_real_capacity(self):
+        self.assertIn(f'data-max-file="{MAX_COMPARE_FILE}"', PAGE)
+        self.assertIn(f'{MAX_COMPARE_ROWS:,} rows or', PAGE)
+        self.assertIn('id="compare-options"', PAGE)
+        self.assertIn('id="quick-sample"', PAGE)
+
+    def test_exact_compare_row_limit(self):
+        source = "order_id\n" + "".join(f"{i}\n" for i in range(MAX_COMPARE_ROWS))
+        self.assertEqual(compare(source, source)["source_rows"], MAX_COMPARE_ROWS)
+        with self.assertRaisesRegex(ValueError, "50,000"):
+            compare(source + "extra\n", source)
+
     def test_built_in_replays_match_expected(self):
         for name in ("sample", "equal-counts", "benchmark"):
             with self.subTest(name=name):
