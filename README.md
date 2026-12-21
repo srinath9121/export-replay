@@ -86,3 +86,18 @@ Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser whi
 Vercel deploys this repository from `main`. [The deployment config](vercel.json) serves only demo assets, two fictional CSV downloads, and an endpoint restricted to predefined sample names. No database or API keys are required.
 The public demo uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for page views.
 The tracked page URL excludes query strings and fragments. Analytics does not receive CSV contents or sample clicks. The local app and preview do not use analytics.
+
+
+## Contributing
+
+For a reconciliation bug, open an issue with the smallest **fictional** CSV pair that demonstrates it. Include the expected result, the actual result, and your Python version. Please don't attach customer or production data.
+
+Run the local and hosted-demo tests from the repository root before submitting a change:
+
+```powershell
+python -m unittest discover
+```
+
+## License
+
+The original project code, documentation, and fictional fixtures are available under the [MIT License](LICENSE). The Export Replay name and logo are excluded. Third-party services and linked material are not covered by this license.
