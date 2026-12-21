@@ -73,6 +73,20 @@ Run the regression checks with synthetic data:
 python -m unittest -v test_export_replay_app test_vercel_demo
 ```
 
+## Catch a SQL report regression
+
+This local example runs two SQLite queries on fictional payments, then sends their CSV output through the same comparator as the app. No database setup is needed.
+
+```powershell
+python .\check_sql_replay.py broken
+python .\check_sql_replay.py fixed
+python .\check_sql_replay.py reordered
+```
+
+Both the baseline and broken report have three rows totaling ₹1,550. The broken join matches payment `102` twice and drops `103` because it has no label. The check names both IDs and exits with code 1. The fixed query keeps unlabeled payments and allows at most one label match per payment. The fixed and reordered cases exit with code 0.
+
+This is a local example, not an installed CI check. It shows what to compare before replacing a report query; it does not prove both queries are correct if the baseline is wrong.
+
 ## Try the web demo locally
 
 ```powershell
