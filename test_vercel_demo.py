@@ -122,7 +122,11 @@ class DemoTests(unittest.TestCase):
     def test_buyer_flow_keeps_demo_sample_only(self):
         with urlopen(self.base + "/", timeout=5) as response:
             body = response.read().decode()
-        self.assertIn('href="#shops">Start the check', body)
+        self.assertIn('href="#shops">Try the Sample Demo', body)
+        self.assertIn('href="#audit">Book a 5-Day Reconciliation Audit', body)
+        self.assertLess(body.index('id="proof-heading"'), body.index('id="shops"'))
+        self.assertIn('class="secondary-link" href="#audit">Request a Sample Audit', body)
+        self.assertIn('Real checks run locally.', body)
         self.assertIn('Book an Audit', body)
         self.assertIn('Request a Sample Audit', body)
         self.assertIn('₹1,499', body)
@@ -130,10 +134,10 @@ class DemoTests(unittest.TestCase):
         self.assertIn('₹2,499–₹4,999', body)
         self.assertIn('30 of 30 planted', body)
         self.assertIn('Four planted status changes are not supported', body)
-        self.assertIn('4103</th><td>₹799.00', body)
-        self.assertIn('ORD-00511</th><td>₹5,306.66</td><td>₹5,331.66', body)
+        self.assertIn('4103</th><td><span class="finding-badge issue">Missing</span></td><td>−₹799.00</td><td>₹799.00', body)
+        self.assertIn('ORD-00511</th><td><span class="finding-badge issue">Amount changed</span></td><td>+₹25.00</td><td>₹5,306.66</td><td>₹5,331.66', body)
         self.assertIn('Separate 10,000-row amount sample', body)
-        self.assertIn('href="#audit">Book an Audit', body)
+        self.assertIn('Need this wired to your exact CSV formats?', body)
         self.assertIn('Client checks run offline', body)
         self.assertIn('id="audit"', body)
         self.assertIn('FICTIONAL SAMPLE', body)
@@ -146,6 +150,6 @@ class DemoTests(unittest.TestCase):
         self.assertIn('void runOrders();', script)
 
     def test_public_assets_are_served(self):
-        for path, token in (("/", "Check before"), ("/replay.js", "/api/demo"), ("/replay.css", ".shop-list")):
+        for path, token in (("/", "Find missing orders"), ("/replay.js", "/api/demo"), ("/replay.css", ".shop-list")):
             with urlopen(self.base + path, timeout=5) as result:
                 self.assertIn(token, result.read().decode("utf-8"))
