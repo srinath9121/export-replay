@@ -105,3 +105,19 @@ footer p { margin: 0; }
 .audit-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 @media (max-width: 710px) { .editorial-grid, .pricing-grid { grid-template-columns: 1fr; } .benchmark-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 410px) { .intro-links .primary-link { flex-basis: 100%; } }
+
+/* Buyer introduction: show evidence beside the offer, before the interactive demo. */
+.intro { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 44px); align-items: start; }
+.intro-copy h1 { font-size: clamp(2.4rem, 4vw, 3.6rem); line-height: 1.01; letter-spacing: -.045em; }
+.intro-proof { min-width: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: clamp(14px, 2vw, 22px); }
+.intro-proof h2 { font-size: clamp(1.45rem, 2.6vw, 2rem); }
+.intro-proof > p:not(.kicker) { color: var(--muted); }
+.intro-proof .comparison-table { min-width: 515px; }
+.intro-proof .comparison-table th, .intro-proof .comparison-table td { padding: 8px 9px; }
+.intro-privacy { margin-top: 14px; }
+.secondary-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; font: 680 .9rem/1.25 system-ui,sans-serif; }
+.secondary-link:hover { background: #eaece0; }
+@media (max-width: 1000px) { .intro { grid-template-columns: minmax(0,1fr); } }
+
+.mobile-table-hint { display: none; }
+@media (max-width: 600px) { .intro-proof .comparison-table { min-width: 515px; } .mobile-table-hint { display: block; margin-bottom: 7px; } }

@@ -22,15 +22,38 @@
 </header>
 <main class="wrap">
   <section class="intro" aria-labelledby="intro-title">
-    <p class="kicker">DAILY SALES &amp; ORDER RECONCILIATION</p>
-    <h1 id="intro-title">Check before<br>you send.</h1>
-    <p class="lead">Spend less time manually comparing spreadsheets. Check for missing orders, repeated entries and changed amounts before sending a daily or month-end report. Matching totals alone don’t prove your numbers are right.</p>
-    <div class="intro-links">
-      <a class="primary-link" href="#shops">Start the check <span aria-hidden="true">↓</span></a>
-      <a class="jump" href="#audit">Book an Audit <span aria-hidden="true">↓</span></a>
-      <a class="jump" href="#medium">240-order case <span aria-hidden="true">↓</span></a>
-      <a class="jump" href="#amounts">10,000-row amount check <span aria-hidden="true">↓</span></a>
+    <div class="intro-copy">
+      <p class="kicker">DAILY SALES &amp; ORDER RECONCILIATION</p>
+      <h1 id="intro-title">Find missing orders, duplicates and wrong amounts.</h1>
+      <p class="lead">Spend less time comparing spreadsheets. Check your source and report exports for discrepancies before sending a daily or month-end report.</p>
+      <div class="intro-links">
+        <a class="primary-link" href="#audit">Book a 5-Day Reconciliation Audit <span aria-hidden="true">↓</span></a>
+        <a class="jump" href="#shops">Try the Sample Demo <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="small intro-privacy">Real checks run locally. The public demo uses fictional files only.</p>
     </div>
+    <section class="intro-proof" aria-labelledby="proof-heading">
+      <p class="kicker">THE PROOF / FICTIONAL SAMPLE</p>
+      <h2 id="proof-heading">Matching totals can hide wrong orders.</h2>
+      <p>Both files total ₹3,307.50. One order is missing and another is counted twice.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison of sample source and report">
+        <table class="comparison-table">
+          <thead><tr><th scope="col">Order ID</th><th scope="col">Finding</th><th scope="col">Difference*</th><th scope="col">Source export</th><th scope="col">Report export</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">4103</th><td><span class="finding-badge issue">Missing</span></td><td>−₹799.00</td><td>₹799.00</td><td>—</td></tr>
+            <tr><th scope="row">4102</th><td><span class="finding-badge issue">Repeated</span></td><td>+₹799.00</td><td>₹799.00</td><td>₹799.00 × 2</td></tr>
+            <tr><th scope="row">4101</th><td><span class="finding-badge match">Matched ID</span></td><td>₹0.00</td><td>₹1,250.00</td><td>₹1,250.00</td></tr>
+            <tr><th scope="row">4104</th><td><span class="finding-badge match">Matched ID</span></td><td>₹0.00</td><td>₹459.50</td><td>₹459.50</td></tr>
+          </tbody>
+          <tbody>
+            <tr><th scope="colgroup" colspan="5">Separate 10,000-row amount sample</th></tr>
+            <tr><th scope="row">ORD-00511</th><td><span class="finding-badge issue">Amount changed</span></td><td>+₹25.00</td><td>₹5,306.66</td><td>₹5,331.66</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small mobile-table-hint">Scroll across to compare source and report values.</p>
+      <p class="small">*Differences are calculated from fictional source and report rows, not financial losses. The first four rows show the ID check; the final row is from the separate amount benchmark.</p>
+    </section>
   </section>
   <section class="editorial-block" aria-labelledby="catches-heading">
     <p class="kicker">WHAT IT CATCHES</p>
@@ -74,7 +97,7 @@
         <p class="kicker">02 / ORDER MATCH</p>
         <h2 id="orders-heading">Do the orders match?</h2>
         <p>Four fictional rows and ₹3,307.50 on both sides. See why matching totals don’t prove the report is right.</p>
-        <div class="actions"><button id="orders-run" type="button">Compare sample orders</button></div>
+        <div class="actions"><button id="orders-run" type="button">Compare sample orders</button><a class="secondary-link" href="#audit">Request a Sample Audit</a></div>
       </div>
       <div class="sheet">
         <div class="sheet-head"><span>FICTIONAL SAMPLE</span><span>4 ROWS EACH</span></div>
@@ -84,27 +107,6 @@
         </div>
         <div id="orders-rows" class="order-list" hidden></div>
       </div>
-    </section>
-    <section class="editorial-block proof-section" aria-labelledby="proof-heading">
-      <p class="kicker">THE PROOF / FICTIONAL SAMPLE</p>
-      <h2 id="proof-heading">Matching totals can hide wrong orders.</h2>
-      <p>Both files total ₹3,307.50. One order vanished and another was counted twice.</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison of sample source and report">
-        <table class="comparison-table">
-          <thead><tr><th scope="col">Order ID</th><th scope="col">Source export</th><th scope="col">Report export</th><th scope="col">Finding</th><th scope="col">Difference*</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">4103</th><td>₹799.00</td><td>—</td><td><span class="finding-badge issue">Missing</span></td><td>−₹799.00</td></tr>
-            <tr><th scope="row">4102</th><td>₹799.00</td><td>₹799.00 × 2</td><td><span class="finding-badge issue">Repeated</span></td><td>+₹799.00</td></tr>
-            <tr><th scope="row">4101</th><td>₹1,250.00</td><td>₹1,250.00</td><td><span class="finding-badge match">Matched ID</span></td><td>₹0.00</td></tr>
-            <tr><th scope="row">4104</th><td>₹459.50</td><td>₹459.50</td><td><span class="finding-badge match">Matched ID</span></td><td>₹0.00</td></tr>
-          </tbody>
-          <tbody>
-            <tr><th scope="colgroup" colspan="5">Separate 10,000-row amount sample</th></tr>
-            <tr><th scope="row">ORD-00511</th><td>₹5,306.66</td><td>₹5,331.66</td><td><span class="finding-badge issue">Amount changed</span></td><td>+₹25.00</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="small">*Differences are calculated from fictional source and report rows, not financial losses. The first four rows show the ID check; the final row is from the separate amount benchmark.</p>
     </section>
     <section class="check" id="medium" aria-labelledby="medium-heading">
       <div class="section-copy">
@@ -168,8 +170,8 @@
   <section class="audit" id="audit" aria-labelledby="audit-heading">
     <div class="audit-heading">
       <p class="kicker">DONE-FOR-YOU / FIXED-SCOPE AUDIT</p>
-      <h2 id="audit-heading">Don't want to run the setup yourself?</h2>
-      <p>Tell us about one batch of your sales, accounting or vendor exports. Start with a sample check from ₹1,499, or request a 5-day fixed-scope audit with a reusable setup for two agreed formats.</p>
+      <h2 id="audit-heading">Need this wired to your exact CSV formats?</h2>
+      <p>Tell us about one batch of your sales, accounting or vendor exports. Start with a sample check from ₹1,499, or request a 5-day fixed-scope audit configured for two agreed file formats. Receive a validated discrepancy report and a reusable local runner.</p>
     </div>
     <div class="pricing-grid">
       <article class="plan"><p class="kicker">01 / STARTER</p><h3>Sample audit</h3><p class="price"><span>From</span> ₹1,499</p><p class="small">International from $39</p><p>One historical batch, two comparable exports and a plain-English discrepancy report.</p></article>
