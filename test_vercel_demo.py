@@ -119,6 +119,32 @@ class DemoTests(unittest.TestCase):
         self.assertTrue(result["shop_totals_match"])
 
 
+    def test_buyer_flow_keeps_demo_sample_only(self):
+        with urlopen(self.base + "/", timeout=5) as response:
+            body = response.read().decode()
+        self.assertIn('href="#shops">Start the check', body)
+        self.assertIn('Book an Audit', body)
+        self.assertIn('Request a Sample Audit', body)
+        self.assertIn('₹1,499', body)
+        self.assertIn('₹4,999–₹9,999', body)
+        self.assertIn('₹2,499–₹4,999', body)
+        self.assertIn('30 of 30 planted', body)
+        self.assertIn('Four planted status changes are not supported', body)
+        self.assertIn('4103</th><td>₹799.00', body)
+        self.assertIn('ORD-00511</th><td>₹5,306.66</td><td>₹5,331.66', body)
+        self.assertIn('Separate 10,000-row amount sample', body)
+        self.assertIn('href="#audit">Book an Audit', body)
+        self.assertIn('Client checks run offline', body)
+        self.assertIn('id="audit"', body)
+        self.assertIn('FICTIONAL SAMPLE', body)
+        self.assertIn('mailto:msrinath9700@gmail.com?subject=Export%20Replay', body)
+        self.assertIn('GitHub &amp; local setup', body)
+        self.assertNotIn('type="file"', body)
+        with urlopen(self.base + "/replay.js", timeout=5) as response:
+            script = response.read().decode()
+        self.assertIn('ordersRun.addEventListener("click", runOrders)', script)
+        self.assertIn('void runOrders();', script)
+
     def test_public_assets_are_served(self):
         for path, token in (("/", "Check before"), ("/replay.js", "/api/demo"), ("/replay.css", ".shop-list")):
             with urlopen(self.base + path, timeout=5) as result:
