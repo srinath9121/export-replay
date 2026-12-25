@@ -1,8 +1,45 @@
 # <img src="vercel-demo/public/logo.svg" width="32" height="32" alt="" /> Export Replay
 
-**Check before you send.** Find out whether every expected shop reported, then see which order IDs went missing, appeared unexpectedly, or repeated in a report. Optionally check whether matched INR order totals changed.
+**Check before you send.** Find missing orders, duplicate entries and changed amounts in two comparable exports, even when the totals look right.
 
-[Try the live demo](https://export-replay.vercel.app/)
+For multi-branch retail and POS shops, small CA/accounting firms comparing invoice exports, and e-commerce teams reconciling comparable order reports.
+
+[Try the live sample demo](https://export-replay.vercel.app/) · [Book a done-for-you audit](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry) · [Run locally](#try-it-in-a-minute)
+
+## Why this exists
+
+Missing orders, repeated IDs and changed amounts can hide inside matching subtotals. In the fictional four-order case, the source and report both contain four rows and total ₹3,307.50. Yet the report leaves one order out and counts another twice.
+
+| Order ID | Source export | Report export | Finding | Difference |
+| --- | ---: | ---: | --- | ---: |
+| `4103` | ₹799.00 | — | Missing | −₹799.00 |
+| `4102` | ₹799.00 | ₹799.00 × 2 | Repeated | +₹799.00 |
+| `4101` | ₹1,250.00 | ₹1,250.00 | Matched ID | ₹0.00 |
+| `4104` | ₹459.50 | ₹459.50 | Matched ID | ₹0.00 |
+
+In a separate 10,000-row synthetic sample, `ORD-00511` changes from ₹5,306.66 to ₹5,331.66 (+₹25.00). These are fictional discrepancies, not customer losses.
+
+## Need this run on your real files?
+
+If you don't want to run Python yourself, choose a fixed-scope service for comparable exports.
+
+| Package | Price | What you receive |
+| --- | --- | --- |
+| **Starter one-month audit** | ₹1,499 / $39 one-time | One historical month, two CSVs (up to 5,000 rows total), a plain-English discrepancy report with row references. |
+| **Custom format setup** | ₹5,999 / from $149 one-time | A five-day fixed-scope setup for two agreed formats, explicit column/ID mappings when needed, and a reusable local runner. |
+| **Hands-off monthly check** | ₹2,499 / $79 per month | Repeat an agreed check on new month-end exports and receive a discrepancy report. |
+
+Starter and monthly checks target 48 hours after scope and usable files are confirmed. Custom setup targets five days. Scope, deliverables and turnaround are agreed before work begins. [See the audit options](https://export-replay.vercel.app/#audit).
+
+1. Describe the source and report formats, date range and matching fields.
+2. Agree on scope and safe file sharing.
+3. Review the discrepancy report, with original row references and applicable amount differences.
+
+[**Request a sample audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A)
+
+**Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. The local app processes real CSVs in memory on your computer without sending them to AI services or saving uploads to disk. Downloaded findings are files you control. Do not attach confidential records to the initial enquiry.
+
+## Explore the sample cases
 
 | Try a case | What it shows |
 | --- | --- |
@@ -35,7 +72,7 @@ This four-row replay was inspired by [Daton's documented batch-boundary issue](h
 
 Download the two synthetic files: [source CSV](example-source.csv) and [report CSV](example-report.csv). On each GitHub file page, use **Download raw file**. In Export Replay, pick the source and report files, leave both ID columns set to `order_id`, and click **Compare files**.
 
-Both files have four rows and total ₹3,307.50. The report still omits order `4103` and repeats order `4102`. There are no extra IDs. The dates and amounts make the rows easier to inspect; the app checks IDs, not totals. These are made-up orders, not records from Daton.
+Both files have four rows and total ₹3,307.50. The report still omits order `4103` and repeats order `4102`. There are no extra IDs. In this ID-only example, dates and amounts make the rows easier to inspect; optional amount comparison is a separate check. These are made-up orders, not records from Daton.
 
 ## 10,000-row reconciliation benchmark
 
@@ -70,7 +107,7 @@ Python compares the list of expected shops with the shops found inside the recei
 Run the regression checks with synthetic data:
 
 ```powershell
-python -m unittest -v test_export_replay_app test_vercel_demo
+python -m unittest discover -v
 ```
 
 ## Catch a SQL report regression
@@ -101,6 +138,17 @@ Vercel deploys this repository from `main`. [The deployment config](vercel.json)
 The public demo uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for page views.
 The tracked page URL excludes query strings and fragments. Analytics does not receive CSV contents or sample clicks. The local app and preview do not use analytics.
 
+
+## Roadmap: marketplace reconciliation
+
+The current engine compares like-for-like order-level exports. These are possible future extensions, to be developed against actual customer formats and verified examples rather than assumed settlement rules.
+
+| Edge case | Planned approach (not implemented) |
+| --- | --- |
+| Platform fees and deductions | Explicit mapping of gross, fees, taxes and expected net settlement. |
+| Returns, refunds and RTOs | Distinguish transaction types and aggregate valid multi-row orders before comparison. |
+| Settlement timing | Separate pending payments from missing records with an agreed date window. |
+| Different transaction identifiers | Explicit, reversible ID mapping; never strip characters or leading zeroes indiscriminately. |
 
 ## Contributing
 
