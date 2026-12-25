@@ -98,8 +98,9 @@ function addFinding(target, finding) {
   target.append(detail);
 }
 
-el("orders-run").addEventListener("click", async event => {
-  const button = event.currentTarget;
+const ordersRun = el("orders-run");
+async function runOrders() {
+  const button = ordersRun;
   const rows = el("orders-rows");
   button.disabled = true;
   rows.hidden = true;
@@ -109,14 +110,18 @@ el("orders-run").addEventListener("click", async event => {
     rows.replaceChildren();
     for (const finding of result.findings) addFinding(rows, finding);
     const count = result.finding_count + (result.finding_count === 1 ? " issue found" : " issues found");
-    status("orders", count, "Open a finding to see the original sample rows.", "hold");
+    status("orders", count, "Fictional sample result. Open a finding to see the original rows.", "hold");
+    button.textContent = "Re-run sample check";
     rows.hidden = false;
   } catch (error) {
     status("orders", "Couldn’t compare the sample", error.message, "hold");
   } finally {
     button.disabled = false;
   }
-});
+}
+ordersRun.addEventListener("click", runOrders);
+// Show the actual sample result on arrival; errors remain visible and retryable.
+void runOrders();
 
 el("medium-run").addEventListener("click", async event => {
   const button = event.currentTarget;
