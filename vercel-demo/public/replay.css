@@ -97,7 +97,7 @@ footer p { margin: 0; }
 .benchmark-grid span { display:block; color:var(--muted); font-size:.8rem; margin-top:5px; }
 .audit { border: 1px solid var(--line); background: var(--sheet); border-radius: 10px; padding: clamp(20px, 4vw, 32px); margin: 8px 0 28px; display: grid; gap: 14px; }
 .audit-heading p:not(.kicker) { color: var(--muted); max-width: 65ch; }
-.pricing-grid { margin-top: 0; }
+.pricing-grid { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 0; }
 .plan { border-top: 1px solid var(--line); padding: 13px 8px 0; }
 .plan-featured { border-top: 2px solid var(--accent); }
 .price { font: 700 1.42rem/1.2 Georgia,serif; margin: 10px 0 3px; overflow-wrap: anywhere; }
