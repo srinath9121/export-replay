@@ -1,8 +1,11 @@
 # <img src="vercel-demo/public/logo.svg" width="32" height="32" alt="" /> Export Replay
 
-**Check before you send.** Find missing orders, duplicate entries and changed amounts in two comparable exports, even when the totals look right.
+**Check before you send. Matching grand totals do not prove your report is right.** A missing order and a duplicate can offset each other. Export Replay compares source and report CSVs with deterministic checks for missing IDs, repeated IDs and changed amounts down to the paisa when the rows are comparable.
 
-For multi-branch retail and POS shops, small CA/accounting firms comparing invoice exports, and e-commerce teams reconciling comparable order reports.
+**Built for:**
+- **Small CA and accounting firms:** compare comparable invoice and purchase-register exports.
+- **Multi-branch retail shops and B2B operations teams:** verify daily shop sales and comparable vendor order reports.
+- **D2C and e-commerce teams:** compare like-for-like order exports; payment gateway and settlement rules need a separately agreed scope.
 
 [Try the live sample demo](https://export-replay.vercel.app/) · [Book a done-for-you audit](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry) · [Run locally](#try-it-in-a-minute)
 
@@ -21,15 +24,14 @@ In a separate 10,000-row synthetic sample, `ORD-00511` changes from ₹5,306.66 
 
 ## Need this run on your real files?
 
-If you don't want to run Python yourself, choose a fixed-scope service for comparable exports.
+If you don’t want to prepare columns or run Python yourself, choose a fixed-scope reconciliation service.
 
 | Package | Price | What you receive |
 | --- | --- | --- |
-| **Starter one-month audit** | ₹1,499 / $39 one-time | One historical month, two CSVs (up to 5,000 rows total), a plain-English discrepancy report with row references. |
-| **Custom format setup** | ₹5,999 / from $149 one-time | A five-day fixed-scope setup for two agreed formats, explicit column/ID mappings when needed, and a reusable local runner. |
-| **Hands-off monthly check** | ₹2,499 / $79 per month | Repeat an agreed check on new month-end exports and receive a discrepancy report. |
+| **Starter Sample Audit** | ₹1,499 / $39 one-time | One historical month, two comparable CSVs (up to 5,000 rows total), a discrepancy report with original row references. |
+| **5-Day Audit & Reusable Setup** | ₹4,999–₹9,999 / $149–$299 one-time | Configure checks for two agreed CSV formats (or Excel exports converted into compatible CSVs), with explicit column/ID mappings and a reusable local runner. |
 
-Starter and monthly checks target 48 hours after scope and usable files are confirmed. Custom setup targets five days. Scope, deliverables and turnaround are agreed before work begins. [See the audit options](https://export-replay.vercel.app/#audit).
+The starter audit targets 48–72 hours and custom setup targets five days after scope and usable files are confirmed. Multi-line grouping, settlement rules and other provider-specific adapters are scoped only after inspecting representative examples; they are not built-in features. Scope, deliverables, fees and turnaround are agreed before work begins. [See the audit options](https://export-replay.vercel.app/#audit).
 
 1. Describe the source and report formats, date range and matching fields.
 2. Agree on scope and safe file sharing.
@@ -37,7 +39,7 @@ Starter and monthly checks target 48 hours after scope and usable files are conf
 
 [**Request a sample audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A)
 
-**Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. The local app processes real CSVs in memory on your computer without sending them to AI services or saving uploads to disk. Downloaded findings are files you control. Do not attach confidential records to the initial enquiry.
+**Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. The local engine processes CSVs in memory, without sending them to cloud databases or third-party AI APIs. For paid work, we agree on safe file sharing, report delivery and retention before receiving files. Downloaded findings are files you control. Do not attach confidential records to the initial enquiry.
 
 ## Explore the sample cases
 
@@ -138,10 +140,25 @@ terminal: do not share it publicly if the IDs are confidential. Exit codes:
 0 for a preview without collisions or comparison with no findings, 1 for
 comparison findings, 2 for blocked or invalid input.
 
-This is one-row-per-ID CSV preparation, not GST reconciliation, line-item
-aggregation, marketplace settlement calculation, or an automatic ID matcher.
-Even a collision-free mapping requires confirmation that the IDs represent the
-same records.
+If invoice numbers are reused across branches or suppliers, map a second
+identity column on each side:
+
+```powershell
+python .\prepare_csv.py source.csv report.csv --source-id "Invoice Number" --report-id "Order ID" --source-scope "Branch" --report-scope "Store"
+```
+
+The pair (scope ID, invoice ID) is matched exactly, so invoices `0045` at
+Ameerpet and Madhapur remain separate. Both files must supply the scope; it
+is preserved as written, and the ID transformations apply to the invoice
+component only. Blank scopes and composite keys longer than 256 encoded
+characters are rejected; findings report the original scope and row references.
+Use `--compare` only after reviewing the preview and agreeing on the identity
+and date-range semantics.
+
+This is one-row-per-ID (or one row per scope and ID) CSV preparation, not GST
+reconciliation, line-item aggregation, marketplace settlement calculation, or
+an automatic ID matcher. Even a collision-free mapping requires confirmation
+that the IDs represent the same records.
 
 ## How the comparison works
 
@@ -191,7 +208,7 @@ The current engine compares like-for-like order-level exports. These are possibl
 | Platform fees and deductions | Explicit mapping of gross, fees, taxes and expected net settlement. |
 | Returns, refunds and RTOs | Distinguish transaction types and aggregate valid multi-row orders before comparison. |
 | Settlement timing | Separate pending payments from missing records with an agreed date window. |
-| Different transaction identifiers | Explicit, reversible ID mapping; never strip characters or leading zeroes indiscriminately. |
+| Different transaction identifiers | The local preparation CLI supports explicit column/prefix mapping and branch/supplier scopes. Client-specific cross-system mappings remain future work. |
 
 ## Contributing
 

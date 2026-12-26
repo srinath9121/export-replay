@@ -13,14 +13,15 @@ PREVIEW_LIMIT = 10
 
 
 def prepare(text, name, id_column, date_column=None, amount_column=None,
-            *, trim=False, uppercase=False, prefix=None):
+            *, trim=False, uppercase=False, prefix=None, scope_column=None):
     """Map headers, keep original line spans, and detect normalization collisions."""
     if len(text.encode("utf-8")) > MAX_COMPARE_FILE:
         raise ValueError(f"{name}: exceeds the comparison file size limit.")
     if (date_column is None) != (amount_column is None):
         raise ValueError("Date and amount columns must be mapped together.")
     columns = [id_column] if date_column is None else [id_column, date_column, amount_column]
-    if not all(columns) or len(set(columns)) != len(columns):
+    mapped_columns = columns + ([scope_column] if scope_column is not None else [])
+    if not all(mapped_columns) or len(set(mapped_columns)) != len(mapped_columns):
         raise ValueError(f"{name}: map each field to a different, non-empty column.")
     if prefix == "":
         raise ValueError("The agreed ID prefix cannot be empty.")
@@ -37,10 +38,11 @@ def prepare(text, name, id_column, date_column=None, amount_column=None,
     row_count = 0
     try:
         header = next(reader, [])
-        for column in columns:
+        for column in mapped_columns:
             if header.count(column) != 1:
                 raise ValueError(f"{name}: expected exactly one column named {column!r}.")
         indices = [header.index(column) for column in columns]
+        scope_index = header.index(scope_column) if scope_column is not None else None
         while True:
             start = reader.line_num + 1
             row = next(reader, None)
@@ -61,11 +63,21 @@ def prepare(text, name, id_column, date_column=None, amount_column=None,
             if not key.strip() or "\0" in key or len(key) > 256 or len(raw_id) > 256:
                 raise ValueError(f"{name}, line {start}: blank or invalid ID.")
             evidence = {"original_id": raw_id, "start": start, "end": reader.line_num}
+            mapped_id = key
+            if scope_index is not None:
+                scope = row[scope_index]
+                if not scope.strip() or "\0" in scope:
+                    raise ValueError(f"{name}, line {start}: blank or invalid scope ID.")
+                evidence["scope_id"] = scope
+                # Encode the two components without separator ambiguity.
+                key = json.dumps([scope, mapped_id], ensure_ascii=False, separators=(",", ":"))
+                if len(key) > 256:
+                    raise ValueError(f"{name}, line {start}: composite ID exceeds 256 characters.")
             records.setdefault(key, []).append(evidence)
-            if key != raw_id:
+            if mapped_id != raw_id:
                 changed_count += 1
                 if len(changed) < PREVIEW_LIMIT:
-                    changed.append({**evidence, "mapped_id": key})
+                    changed.append({**evidence, "mapped_id": mapped_id})
             writer.writerow([key] + [row[index] for index in indices[1:]])
             row_count += 1
             if row_count > MAX_COMPARE_ROWS:
@@ -81,18 +93,24 @@ def prepare(text, name, id_column, date_column=None, amount_column=None,
         for row in rows:
             originals.setdefault(row["original_id"], row)
         if len(originals) > 1:
-            collisions.append({
+            finding = {
                 "mapped_id": key, "distinct_original_ids": len(originals),
                 "examples": list(originals.values())[:PREVIEW_LIMIT],
-            })
+            }
+            if scope_column is not None:
+                finding["scope_id"], finding["mapped_id"] = json.loads(key)
+            collisions.append(finding)
     normalized = output.getvalue()
     if len(normalized.encode("utf-8")) > MAX_COMPARE_FILE:
         raise ValueError(f"{name}: prepared CSV exceeds the comparison file size limit.")
+    column_mapping = dict(zip(canonical, columns))
+    if scope_column is not None:
+        column_mapping["scope_id"] = scope_column
     return {
         "payload": {"name": name, "column": "order_id", "text": normalized},
         "records": records,
         "preview": {"file": name, "rows": row_count,
-                    "column_mapping": dict(zip(canonical, columns)),
+                    "column_mapping": column_mapping,
                     "changed_ids": changed_count, "changes": changed,
                     "collision_count": len(collisions), "collisions": collisions[:PREVIEW_LIMIT]},
     }
@@ -100,6 +118,9 @@ def prepare(text, name, id_column, date_column=None, amount_column=None,
 
 def compare_prepared(source, report, amounts=False):
     """Reuse the SQLite engine, but report original rather than prepared row references."""
+    scoped = ["scope_id" in file["preview"]["column_mapping"] for file in (source, report)]
+    if scoped[0] != scoped[1]:
+        raise ValueError("Map a scope column in both files or neither.")
     if any(file["preview"]["collision_count"] for file in (source, report)):
         raise ValueError("Normalization collisions must be resolved before comparing.")
     result = compare_files({"source": source["payload"], "report": report["payload"],
@@ -113,6 +134,8 @@ def compare_prepared(source, report, amounts=False):
             evidence.append({"role": role, "file_name": file["payload"]["name"],
                              "row_count": len(rows), "rows": rows[:MAX_PREVIEW_ROWS]})
         finding["evidence"] = evidence
+        if scoped[0]:
+            finding["scope_id"], finding["id"] = json.loads(key)
         finding.pop("lines")  # Original spans are provided by role in evidence instead.
     return result
 
@@ -131,6 +154,7 @@ def main(argv=None):
     parser.add_argument("report", type=Path)
     for role in ("source", "report"):
         parser.add_argument(f"--{role}-id", default="order_id", help="Exact ID column heading")
+        parser.add_argument(f"--{role}-scope", help="Exact branch or supplier ID heading")
         parser.add_argument(f"--{role}-date", help="Exact order date heading")
         parser.add_argument(f"--{role}-amount", help="Exact comparable INR total heading")
         parser.add_argument(f"--{role}-prefix", help="Remove this exact, required ID prefix")
@@ -138,16 +162,21 @@ def main(argv=None):
     parser.add_argument("--uppercase-ids", action="store_true", help="Explicitly uppercase IDs")
     parser.add_argument("--compare", action="store_true", help="Compare after reviewing preview")
     args = parser.parse_args(argv)
+    if (args.source_scope is None) != (args.report_scope is None):
+        parser.error("Map a scope column in both files or neither.")
     amounts = (args.source_date, args.source_amount, args.report_date, args.report_amount)
     if any(value is not None for value in amounts) and not all(amounts):
         parser.error("Map dates and INR totals in both files, or omit all four mappings.")
     try:
         files = [
             prepare(read_text(path), path.name, id_col, date_col, amount_col,
-                    trim=args.trim_ids, uppercase=args.uppercase_ids, prefix=prefix)
-            for path, id_col, date_col, amount_col, prefix in (
-                (args.source, args.source_id, args.source_date, args.source_amount, args.source_prefix),
-                (args.report, args.report_id, args.report_date, args.report_amount, args.report_prefix),
+                    trim=args.trim_ids, uppercase=args.uppercase_ids, prefix=prefix,
+                    scope_column=scope)
+            for path, id_col, date_col, amount_col, prefix, scope in (
+                (args.source, args.source_id, args.source_date, args.source_amount,
+                 args.source_prefix, args.source_scope),
+                (args.report, args.report_id, args.report_date, args.report_amount,
+                 args.report_prefix, args.report_scope),
             )
         ]
         preview = {role: file["preview"] for role, file in zip(("source", "report"), files)}
