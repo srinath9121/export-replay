@@ -100,6 +100,49 @@ python .\benchmark.py
 - The shop check verifies which shops reported for the selected date, not whether their files contain every order. IDs are compared as written, including leading zeroes. The optional amount check compares exact paise for unambiguous same-date matches. Neither check verifies status, refunds, or orders missing from both inputs.
 - Local uploads are not saved or sent online. Findings downloads contain order IDs and line references, not raw rows. Keep real exports, findings, and screenshots out of this repository.
 
+## Prepare two comparable CSV formats
+
+The optional local command-line preparation step maps exact column headings before
+using the same SQLite comparison engine. The original files are never modified.
+IDs remain exact by default, including leading zeroes.
+
+Try the preview on the fictional sample files first:
+
+```powershell
+python .\prepare_csv.py example-source.csv example-report.csv
+python .\prepare_csv.py example-source.csv example-report.csv --compare
+```
+
+For two agreed formats with different headings, map them explicitly. In this
+illustrative example, only the source IDs have a known `INV-` prefix:
+
+```powershell
+python .\prepare_csv.py source.csv report.csv --source-id "Invoice Number" --report-id "Order ID" --source-prefix "INV-"
+```
+
+Preview is the default; it shows the mapping, counts all changed IDs, and lists
+up to ten examples. Review the mapping and use the same files and options with
+`--compare` only when the transformed IDs are known to identify the same records.
+Optional `--trim-ids` and `--uppercase-ids` apply to both inputs; a selected
+source or report prefix must be present on every row. Transformation order is
+trim, remove the exact prefix, uppercase. No leading-zero or general punctuation
+removal is performed. If two distinct original IDs in either file collapse to
+one ID, comparison is blocked; identical repeated IDs remain duplicate findings.
+
+For an INR amount check, add all four exact headings: `--source-date`,
+`--source-amount`, `--report-date`, and `--report-amount`. The dates must be
+YYYY-MM-DD and the two amount columns must mean the same thing. Blank values
+remain uncheckable, not zero. Findings show original IDs and physical CSV line
+ranges, even for quoted multiline records. The JSON output stays in the local
+terminal: do not share it publicly if the IDs are confidential. Exit codes:
+0 for a preview without collisions or comparison with no findings, 1 for
+comparison findings, 2 for blocked or invalid input.
+
+This is one-row-per-ID CSV preparation, not GST reconciliation, line-item
+aggregation, marketplace settlement calculation, or an automatic ID matcher.
+Even a collision-free mapping requires confirmation that the IDs represent the
+same records.
+
 ## How the comparison works
 
 Python compares the list of expected shops with the shops found inside the received CSVs, using the contents rather than filenames. For the order comparison, Python tracks original line numbers. In-memory SQLite uses `EXCEPT` in both directions for missing and extra IDs and `GROUP BY` with `HAVING COUNT(*) > 1` for repeated IDs. The web demo sends a case name to [the sample-only endpoint](api/demo.py), which calls the same Python checks.
