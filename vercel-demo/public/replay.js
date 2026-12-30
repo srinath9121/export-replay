@@ -40,7 +40,7 @@ async function runShops(corrected) {
   shopStart.disabled = shopFix.disabled = true;
   rows.hidden = true;
   trail.hidden = true;
-  status("shops", "Checking shop files…", "Reading the fictional inputs.");
+  status("shops", "Checking shop files…", "Reading the sample inputs.");
   let returnFocus = false;
   try {
     const result = await runSample(corrected ? "shops-complete" : "shops-missing");
@@ -101,18 +101,19 @@ function addFinding(target, finding) {
 }
 
 const ordersRun = el("orders-run");
-async function runOrders() {
+async function runOrders(expandFirst = false) {
   const button = ordersRun;
   const rows = el("orders-rows");
   button.disabled = true;
   rows.hidden = true;
-  status("orders", "Comparing sample orders…", "Reading the fictional source and report.");
+  status("orders", "Comparing sample orders…", "Reading the sample source and report.");
   try {
     const result = await runSample("equal-total");
     rows.replaceChildren();
     for (const finding of result.findings) addFinding(rows, finding);
+    if (expandFirst && rows.firstElementChild) rows.firstElementChild.open = true;
     const count = result.finding_count + (result.finding_count === 1 ? " issue found" : " issues found");
-    status("orders", count, "Fictional sample result. Open a finding to see the original rows.", "hold");
+    status("orders", count, "Open a finding to see the original rows.", "hold");
     button.textContent = "Re-run sample check";
     rows.hidden = false;
   } catch (error) {
@@ -121,9 +122,9 @@ async function runOrders() {
     button.disabled = false;
   }
 }
-ordersRun.addEventListener("click", runOrders);
+ordersRun.addEventListener("click", () => runOrders());
 // Show the actual sample result on arrival; errors remain visible and retryable.
-void runOrders();
+void runOrders(true);
 
 el("medium-run").addEventListener("click", async event => {
   const button = event.currentTarget;
@@ -131,7 +132,7 @@ el("medium-run").addEventListener("click", async event => {
   const totals = el("medium-totals");
   button.disabled = true;
   rows.hidden = totals.hidden = true;
-  status("medium", "Checking 240 orders...", "Comparing the two fictional exports.");
+  status("medium", "Checking 240 orders...", "Comparing the two sample exports.");
   try {
     const result = await runSample("medium-orders");
     const amount = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"});
@@ -156,7 +157,7 @@ el("amounts-run").addEventListener("click", async event => {
   const rows = el("amounts-rows");
   rows.hidden = true;
   button.disabled = true;
-  status("amounts", "Checking order amounts…", "Comparing matched orders in both fictional exports.");
+  status("amounts", "Checking order amounts…", "Comparing matched orders in both sample exports.");
   try {
     const result = await runSample("amount-benchmark");
     if (!result.replay.matches_expected) throw Error("The replay did not match its expected results.");
