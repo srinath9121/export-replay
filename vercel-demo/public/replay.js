@@ -74,6 +74,8 @@ async function runShops(corrected) {
 }
 shopStart.addEventListener("click", () => runShops(false));
 shopFix.addEventListener("click", () => runShops(true));
+// Show the missing-shop result on arrival using the actual sample check.
+void runShops(false);
 
 function addFinding(target, finding) {
   const detail = make("details");
