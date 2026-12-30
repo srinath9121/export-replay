@@ -5,7 +5,8 @@ import json
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler
 
-from export_replay_app import amount, check_arrivals, compare_files, dumps, run_replay_case
+from export_replay_app import (REPLAY_CASES, amount, check_arrivals, compare_files,
+                               dumps, parse_paise, row, run_replay_case)
 
 
 MEDIUM_SOURCE = "source-240.csv"
@@ -55,6 +56,40 @@ def medium_replay():
 
 
 
+def compare_trap(sample):
+    """The public compare check uses only built-in CSVs and the shared engine."""
+    if sample == "equal-total":
+        inputs = REPLAY_CASES["equal-counts"]["inputs"]
+        result = run_replay_case("equal-counts")
+        explanation = "One omitted order and one repeated order offset exactly. The totals agree, but the report needs correction."
+    elif sample == "paisa-drift":
+        source = dumps([row(511)])
+        report = dumps([row(511, report=True)])
+        inputs = {"source": {"name": "sample-source.csv", "column": "order_id", "text": source.decode()},
+                  "report": {"name": "sample-report.csv", "column": "order_id", "text": report.decode()},
+                  "compare_amounts": True}
+        result = compare_files(inputs)
+        explanation = "The same ID and date occur on both sides, but the amount changed. This sample isolates one row from the benchmark."
+    elif sample == "id-format":
+        header = "order_id,order_date,order_total_inr\n"
+        source = header + "#1042,2026-01-14,800.00\nORD-1042,2026-01-14,1200.00\n"
+        report = header + "1042,2026-01-14,800.00\nORD-1042,2026-01-14,1200.00\n"
+        inputs = {"source": {"name": "sample-source.csv", "column": "order_id", "text": source},
+                  "report": {"name": "sample-report.csv", "column": "order_id", "text": report}}
+        result = compare_files(inputs)
+        explanation = "Exact IDs differ. Do not assume #1042, 1042 and ORD-1042 are the same: removing both prefixes would collapse distinct source IDs. Confirm the mapping first."
+    else:
+        raise ValueError("Choose one of the available fictional samples.")
+
+    totals = {role: sum(parse_paise(record["order_total_inr"])
+                        for record in csv.DictReader(io.StringIO(inputs[role]["text"])))
+              for role in ("source", "report")}
+    result["totals_paise"] = totals
+    result["net_paise"] = totals["report"] - totals["source"]
+    result["explanation"] = explanation
+    return result
+
+
 def run_sample(sample):
     if sample == "medium-orders":
         return medium_replay()
@@ -62,8 +97,8 @@ def run_sample(sample):
         return run_replay_case("benchmark-amounts")
     if sample in ("shops-missing", "shops-complete"):
         return check_arrivals({"sample": "missing" if sample == "shops-missing" else "complete"})
-    if sample == "equal-total":
-        return run_replay_case("equal-counts")
+    if sample in ("equal-total", "paisa-drift", "id-format"):
+        return compare_trap(sample)
     raise ValueError("Choose one of the available fictional samples.")
 
 
