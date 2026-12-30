@@ -123,41 +123,65 @@ class DemoTests(unittest.TestCase):
         with urlopen(self.base + "/", timeout=5) as response:
             body = response.read().decode()
         self.assertIn('href="#shops">Try the Sample Demo', body)
-        self.assertIn('href="#audit">Book a Reconciliation Audit', body)
         self.assertLess(body.index('id="proof-heading"'), body.index('id="shops"'))
-        self.assertIn('class="secondary-link" href="#audit">Request a Sample Audit', body)
-        self.assertIn('Real checks run locally.', body)
-        self.assertIn('Book an Audit', body)
-        self.assertIn('Request a Sample Audit', body)
-        self.assertIn('₹1,499', body)
-        self.assertIn('₹4,999–₹9,999', body)
-        self.assertIn('48–72 hours', body)
-        self.assertIn('up to 5,000 rows total', body)
-        self.assertNotIn('₹2,499–₹4,999', body)
+        self.assertEqual(body.count('href="#audit">Book a Sample Audit'), 3)
+        self.assertEqual(body.count('>Book a Sample Audit'), 4)
+        self.assertEqual(body.count('mailto:msrinath9700@gmail.com?subject=Export%20Replay'), 1)
+        audit, footer = body.split('<footer>', 1)
+        self.assertNotIn('Run it locally instead', audit)
+        self.assertIn('Run it locally instead', footer)
+        self.assertIn('GitHub &amp; local setup', footer)
+        self.assertIn('Sample data on this site; real audits run locally.', body)
+        self.assertIn('agree on secure file sharing and retention before sending files', body)
+        self.assertEqual(body.count('class="privacy-note"'), 1)
+        self.assertNotIn('fictional', body.lower())
         self.assertNotIn('91XXXXXXXXXX', body)
-        self.assertIn('settlement rules require separate scope', body)
+        self.assertIn('quoted after sample review', body)
         readme = (Path(__file__).resolve().parent / "README.md").read_text(encoding="utf-8")
-        for token in ('₹1,499', '$39', '₹4,999–₹9,999', '$149–$299', '48–72 hours'):
+        for token in ('₹1,499', '$39', 'From ₹4,999', '₹7,999–₹9,999',
+                      '$149–$299', '48–72 hours', 'up to 5,000 rows per file'):
             self.assertIn(token, body)
             self.assertIn(token, readme)
-        self.assertNotIn('₹5,999', readme)
-        self.assertNotIn('₹2,499', readme)
+        self.assertNotIn('5,000 rows total', body)
+        self.assertNotIn('5,000 rows total', readme)
+        self.assertIn('not built-in features', readme)
+        self.assertIn('SYNTHETIC BENCHMARK', body)
         self.assertIn('30 of 30 planted', body)
         self.assertIn('Four planted status changes are not supported', body)
-        self.assertIn('4103</th><td><span class="finding-badge issue">Missing</span></td><td>−₹799.00</td><td>₹799.00', body)
-        self.assertIn('ORD-00511</th><td><span class="finding-badge issue">Amount changed</span></td><td>+₹25.00</td><td>₹5,306.66</td><td>₹5,331.66', body)
-        self.assertIn('Separate 10,000-row amount sample', body)
         self.assertIn('Need this configured for your exact files?', body)
-        self.assertIn('Client checks run offline', body)
         self.assertIn('id="audit"', body)
-        self.assertIn('FICTIONAL SAMPLE', body)
-        self.assertIn('mailto:msrinath9700@gmail.com?subject=Export%20Replay', body)
-        self.assertIn('GitHub &amp; local setup', body)
         self.assertNotIn('type="file"', body)
         with urlopen(self.base + "/replay.js", timeout=5) as response:
             script = response.read().decode()
-        self.assertIn('ordersRun.addEventListener("click", runOrders)', script)
-        self.assertIn('void runOrders();', script)
+        self.assertIn('ordersRun.addEventListener("click", () => runOrders())', script)
+        self.assertIn('void runOrders(true);', script)
+        self.assertIn('rows.firstElementChild.open = true', script)
+        self.assertIn('void runShops(false);', script)
+
+    def test_hero_total_matches_four_order_fixture(self):
+        from decimal import Decimal
+
+        with urlopen(self.base + "/", timeout=5) as response:
+            body = response.read().decode()
+        table = body.split('<table class="comparison-table">', 1)[1].split("</table>", 1)[0]
+        sample = table.split("<tbody>", 1)[1].split("</tbody>", 1)[0]
+        self.assertEqual(sample.count("<tr>"), 4)
+        self.assertNotIn('ORD-00511', table)
+        result = self.call({"sample": "equal-total"})
+        self.assertEqual([(f["kind"], f["id"]) for f in result["findings"]],
+                         [("Missing", "4103"), ("Duplicate", "4102")])
+        totals = []
+        for name in ("example-source.csv", "example-report.csv"):
+            with (Path(__file__).resolve().parent / name).open(encoding="utf-8", newline="") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual(len(rows), 4)
+            totals.append(sum(Decimal(row["order_total_inr"]) for row in rows))
+        self.assertEqual(totals, [Decimal("3307.50"), Decimal("3307.50")])
+        footer = table.split("<tfoot>", 1)[1].split("</tfoot>", 1)[0]
+        self.assertIn("Grand total", footer)
+        self.assertIn("Net variance", footer)
+        self.assertEqual(footer.count(f"₹{totals[0]:,.2f}"), 2)
+        self.assertIn(f"₹{totals[1]-totals[0]:,.2f}", footer)
 
     def test_public_assets_are_served(self):
         for path, token in (("/", "Find missing orders"), ("/replay.js", "/api/demo"), ("/replay.css", ".shop-list")):
