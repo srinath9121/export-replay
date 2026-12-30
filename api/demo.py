@@ -81,9 +81,20 @@ def compare_trap(sample):
     else:
         raise ValueError("Choose one of the available fictional samples.")
 
-    totals = {role: sum(parse_paise(record["order_total_inr"])
-                        for record in csv.DictReader(io.StringIO(inputs[role]["text"])))
-              for role in ("source", "report")}
+    # Visualize original rows, grouped by exact ID only. Finding classifications
+    # still come from compare_files; the UI is not a second reconciler.
+    ledger = {}
+    totals = {}
+    for role in ("source", "report"):
+        totals[role] = 0
+        reader = csv.DictReader(io.StringIO(inputs[role]["text"]))
+        for record in reader:
+            key = record["order_id"]
+            cents = parse_paise(record["order_total_inr"])
+            totals[role] += cents
+            group = ledger.setdefault(key, {"id": key, "source": [], "report": []})
+            group[role].append({"line": reader.line_num, "amount_paise": cents})
+    result["ledger"] = list(ledger.values())
     result["totals_paise"] = totals
     result["net_paise"] = totals["report"] - totals["source"]
     result["explanation"] = explanation

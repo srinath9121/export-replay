@@ -74,6 +74,24 @@ class DemoTests(unittest.TestCase):
         self.assertIn("+₹25.00", drift["detail"])
         self.assertIn("collapse distinct source IDs", self.call({"sample": "id-format"})["explanation"])
 
+    def test_workbench_ledger_preserves_original_rows_and_totals(self):
+        for sample in ("equal-total", "paisa-drift", "id-format"):
+            with self.subTest(sample=sample):
+                result = self.call({"sample": sample})
+                for role in ("source", "report"):
+                    records = [record for group in result["ledger"] for record in group[role]]
+                    self.assertEqual(len(records), result[role + "_rows"])
+                    self.assertEqual(sorted(record["line"] for record in records),
+                                     list(range(2, 2 + len(records))))
+                    self.assertEqual(sum(record["amount_paise"] for record in records),
+                                     result["totals_paise"][role])
+                self.assertTrue(all(f["id"] in {g["id"] for g in result["ledger"]}
+                                    for f in result["findings"]))
+        groups = {group["id"]: group for group in self.call({"sample": "equal-total"})["ledger"]}
+        self.assertEqual(groups["4103"]["report"], [])
+        self.assertEqual([r["line"] for r in groups["4102"]["report"]], [3, 4])
+        self.assertEqual(groups["4101"]["source"][0]["amount_paise"], 125000)
+
     def test_compare_trap_rejects_client_data(self):
         for sample in ("equal-total", "paisa-drift", "id-format"):
             with self.subTest(sample=sample), self.assertRaises(HTTPError) as ctx:
@@ -149,7 +167,7 @@ class DemoTests(unittest.TestCase):
     def test_buyer_flow_keeps_demo_sample_only(self):
         with urlopen(self.base + "/", timeout=5) as response:
             body = response.read().decode()
-        self.assertIn('href="#shops">Try the 4-Step Demo', body)
+        self.assertIn('href="#orders">Try the Compare Check', body)
         self.assertLess(body.index('id="proof-heading"'), body.index('id="shops"'))
         self.assertEqual(body.count('href="#audit">Book a Sample Audit'), 2)
         self.assertEqual(body.count('>Book a Sample Audit'), 3)
@@ -181,9 +199,9 @@ class DemoTests(unittest.TestCase):
         self.assertNotIn('class="mode"', body)
         self.assertNotIn('href="#audit"', body.split('id="orders"', 1)[1].split('</section>', 1)[0])
         self.assertIn('LIVE EXAMPLE / 4-ORDER SAMPLE', body)
-        for control in ('orders-run', 'orders-paisa', 'orders-format', 'orders-verdict'):
+        for control in ('orders-run', 'orders-paisa', 'orders-format', 'orders-verdict', 'orders-ledger', 'orders-ledger-rows'):
             self.assertIn(f'id="{control}"', body)
-        self.assertIn('Try the compare check.', body)
+        self.assertIn('Compare before you approve.', body)
         self.assertIn('up to 50,000 rows per file', body)
         self.assertIn('up to 50,000 rows per file', readme.lower())
         self.assertNotIn('<iframe', body)
