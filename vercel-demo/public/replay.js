@@ -100,31 +100,62 @@ function addFinding(target, finding) {
   target.append(detail);
 }
 
-const ordersRun = el("orders-run");
-async function runOrders(expandFirst = false) {
-  const button = ordersRun;
+const orderPresets = [
+  [el("orders-run"), "equal-total"],
+  [el("orders-paisa"), "paisa-drift"],
+  [el("orders-format"), "id-format"]
+];
+async function runOrders(sample = "equal-total") {
   const rows = el("orders-rows");
-  button.disabled = true;
-  rows.hidden = true;
+  const verdict = el("orders-verdict");
+  for (const [button, name] of orderPresets) {
+    button.disabled = true;
+    button.setAttribute("aria-pressed", String(sample === name));
+    button.classList.toggle("secondary", sample !== name);
+  }
+  rows.hidden = verdict.hidden = true;
+  el("orders-count").textContent = "CHECKING";
   status("orders", "Comparing sample orders…", "Reading the sample source and report.");
   try {
-    const result = await runSample("equal-total");
+    const result = await runSample(sample);
+    const totals = result.totals_paise;
+    if (!totals || !Number.isSafeInteger(totals.source) || !Number.isSafeInteger(totals.report) ||
+        result.net_paise !== totals.report - totals.source ||
+        (result.replay && !result.replay.matches_expected)) {
+      throw Error("The sample result could not be verified.");
+    }
+    const display = cents => new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR"}).format(cents / 100);
+    const sumMatches = result.net_paise === 0;
+    const hasFindings = result.finding_count > 0;
+    const sum = el("orders-sum");
+    sum.textContent = "Excel SUM (totals only): " + (sumMatches ? "PASS" : "FAIL");
+    sum.className = "status-label " + (sumMatches ? "good" : "hold");
+    const check = el("orders-check");
+    check.textContent = "Export Replay: " + (hasFindings ? "FAIL" : "PASS");
+    check.className = "status-label " + (hasFindings ? "hold" : "good");
+    el("orders-totals").textContent = "Source " + display(totals.source) + " · Report " +
+      display(totals.report) + " · Net " + display(result.net_paise);
+    el("orders-count").textContent = result.source_rows === result.report_rows ?
+      result.source_rows + (result.source_rows === 1 ? " ROW EACH" : " ROWS EACH") :
+      result.source_rows + " / " + result.report_rows + " ROWS";
     rows.replaceChildren();
     for (const finding of result.findings) addFinding(rows, finding);
-    if (expandFirst && rows.firstElementChild) rows.firstElementChild.open = true;
+    if (rows.firstElementChild) rows.firstElementChild.open = true;
     const count = result.finding_count + (result.finding_count === 1 ? " issue found" : " issues found");
-    status("orders", count, "Open a finding to see the original rows.", "hold");
-    button.textContent = "Re-run sample check";
-    rows.hidden = false;
+    status("orders", count, result.explanation, hasFindings ? "hold" : "good");
+    rows.hidden = verdict.hidden = false;
   } catch (error) {
+    el("orders-count").textContent = "NOT CHECKED";
     status("orders", "Couldn’t compare the sample", error.message, "hold");
   } finally {
-    button.disabled = false;
+    for (const [button] of orderPresets) button.disabled = false;
   }
 }
-ordersRun.addEventListener("click", () => runOrders());
+for (const [button, sample] of orderPresets) {
+  button.addEventListener("click", () => runOrders(sample));
+}
 // Show the actual sample result on arrival; errors remain visible and retryable.
-void runOrders(true);
+void runOrders();
 
 el("medium-run").addEventListener("click", async event => {
   const button = event.currentTarget;
