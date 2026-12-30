@@ -1,46 +1,68 @@
-# <img src="vercel-demo/public/logo.svg" width="32" height="32" alt="" /> Export Replay
+# <img src="vercel-demo/public/logo.svg" width="32" height="32" alt="" /> Export Replay — Check Before You Send
 
-**Check before you send. Matching grand totals do not prove your report is right.** A missing order and a duplicate can offset each other. Export Replay compares source and report CSVs with deterministic checks for missing IDs, repeated IDs and changed amounts down to the paisa when the rows are comparable.
+**Matching grand totals do not prove your report is right.** A missing order and a duplicate can cancel out to the same rupee total, leaving an incorrect report before daily close, payout reconciliation or GST filing.
 
-**Built for:**
-- **Small CA and accounting firms:** compare comparable invoice and purchase-register exports.
-- **Multi-branch retail shops and B2B operations teams:** verify daily shop sales and comparable vendor order reports.
-- **D2C and e-commerce teams:** compare like-for-like order exports; payment gateway and settlement rules need a separately agreed scope.
+Export Replay is a zero-dependency, offline Python + SQLite reconciliation engine. It compares compatible order, invoice and sales CSVs for missing IDs, repeated IDs and eligible amount differences down to the paisa. No Excel lookup formulas, no cloud upload for local checks, no AI guesswork.
 
-[Try the live sample demo](https://export-replay.vercel.app/) · [Book a Sample Audit](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry) · [Run locally](#try-it-in-a-minute)
+**[Try the interactive demo](https://export-replay.vercel.app/)** · **[Book a Sample Audit (₹1,499 / $39)](#done-for-you-reconciliation-audit)** · [Run locally](#try-it-in-a-minute)
 
-## Why this exists
+## Why matching totals fail (sample example)
 
-Missing orders, repeated IDs and changed amounts can hide inside matching subtotals. In the fictional four-order case, the source and report both contain four rows and total ₹3,307.50. Yet the report leaves one order out and counts another twice.
+Both fictional files contain four rows and total ₹3,307.50. A standard Excel SUM check finds no difference, yet two errors are hidden inside.
 
-| Order ID | Source export | Report export | Finding | Difference |
-| --- | ---: | ---: | --- | ---: |
-| `4103` | ₹799.00 | — | Missing | −₹799.00 |
-| `4102` | ₹799.00 | ₹799.00 × 2 | Repeated | +₹799.00 |
-| `4101` | ₹1,250.00 | ₹1,250.00 | Matched ID | ₹0.00 |
-| `4104` | ₹459.50 | ₹459.50 | Matched ID | ₹0.00 |
-| **Grand total** | **₹3,307.50** | **₹3,307.50** | **Net variance** | **₹0.00** |
+| Order ID | Finding | Variance | Source CSV | Report CSV |
+| --- | --- | ---: | ---: | ---: |
+| `4103` | Missing in report | −₹799.00 | ₹799.00 | — |
+| `4102` | Repeated entry (×2) | +₹799.00 | ₹799.00 | ₹799.00 × 2 |
+| `4101` | Matched ID | ₹0.00 | ₹1,250.00 | ₹1,250.00 |
+| `4104` | Matched ID | ₹0.00 | ₹459.50 | ₹459.50 |
+| **Grand total** | **2 hidden errors** | **₹0.00 net** | **₹3,307.50** | **₹3,307.50** |
 
 In a separate 10,000-row synthetic sample, `ORD-00511` changes from ₹5,306.66 to ₹5,331.66 (+₹25.00). These are fictional discrepancies, not customer losses.
 
-## Need this run on your real files?
+### What Export Replay catches
 
-If you don’t want to prepare columns or run Python yourself, choose a fixed-scope reconciliation service.
+- **Shop coverage:** Check expected branches and dates using actual CSV contents, not filenames.
+- **Missing and extra IDs:** Identify orders or invoices present in one comparable export but absent in the other. Preserve leading zeroes.
+- **Repeated entries:** Flag repeated IDs or repeated branch/supplier-and-ID pairs.
+- **Changed amounts:** Find exact-paise differences for unique, same-date matches and inspect original CSV line references.
 
-| Package | Price | What you receive |
-| --- | --- | --- |
-| **Starter Sample Audit** | ₹1,499 / $39 one-time | One historical month, two comparable CSVs (up to 5,000 rows per file), a discrepancy report with original row references. |
-| **5-Day Audit & Reusable Setup** | From ₹4,999 (international $149–$299) · one-time | ₹4,999 for two comparable 1:1 invoice or branch CSV formats (or Excel exports converted to CSV), with column/ID mappings and a reusable local runner. Custom multi-line or marketplace formats: ₹7,999–₹9,999, quoted after sample review. |
+**Built for:**
+- **CA and accounting firms:** compare purchase registers with compatible GSTR-2B or invoice exports.
+- **Multi-branch retail shops and B2B operations teams:** verify daily shop sales and comparable vendor statements.
+- **D2C and e-commerce teams:** compare like-for-like order exports; gateway and settlement adapters require a separately agreed scope.
 
-The starter audit targets 48–72 hours and custom setup targets five days after scope and usable files are confirmed. Multi-line grouping, settlement rules and other provider-specific adapters are scoped only after inspecting representative examples; they are not built-in features. Scope, deliverables, fees and turnaround are agreed before work begins. [See the audit options](https://export-replay.vercel.app/#audit).
+## Done-for-you reconciliation audit
+
+Skip spreadsheet cleanup and Python setup. Choose a fixed-scope local reconciliation service.
+
+| Option | India (INR) | International (USD) | Target turnaround | What's included |
+| --- | --- | --- | --- | --- |
+| **Starter Sample Audit** (one-time) | ₹1,499 | $39 | 48–72 hours | One historical month across two comparable CSVs (up to 5,000 rows per file), exception sheet with original source line references. |
+| **5-Day Audit & Reusable Setup** (one-time) | From ₹4,999 | $149–$299 | 5 days | Up to 50,000 rows per file (10 MiB maximum per file), explicit column/ID mapping and a reusable local runner. |
+| **Optional Monthly Check** (after initial audit) | ₹2,499–₹4,999/month | $79–$149/month | Monthly; target 48 hours per agreed check | Re-run the agreed comparison on comparable month-end exports and deliver an exception report. |
+
+Setup is ₹4,999 for comparable 1:1 invoice or branch CSVs. Custom multi-line Shopify, Razorpay or marketplace formats are ₹7,999–₹9,999, quoted after sample review. Multi-line grouping, settlement rules and other provider-specific adapters are not built-in features. Scope, deliverables, fees and turnaround are agreed before work begins; turnaround starts after usable files and scope are confirmed. This is a reconciliation check, not a tax-filing certification or guarantee that all payments are correct. [See the audit options](https://export-replay.vercel.app/#audit).
 
 1. Describe the source and report formats, date range and matching fields.
-2. Agree on scope and safe file sharing.
-3. Review the discrepancy report, with original row references and applicable amount differences.
+2. Agree on scope and secure file sharing.
+3. Review the exception report, with original row references and applicable amount differences.
 
 [**Book a Sample Audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A)
 
-**Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. The local engine processes CSVs in memory, without sending them to cloud databases or third-party AI APIs. For paid work, we agree on safe file sharing, report delivery and retention before receiving files. Downloaded findings are files you control. Do not attach confidential records to the initial enquiry.
+**Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. Real CSV checks run offline in local RAM, without sending files to the website, cloud databases or external AI APIs. Agree on secure transfer, report delivery and retention/deletion before sharing sensitive files. Downloaded findings are files you control. Do not attach confidential records to your initial enquiry.
+
+---
+
+## Engineering architecture
+
+The core uses only the Python 3.11+ standard library: no packages or API keys.
+
+1. **In-memory SQLite:** parse CSVs into temporary tables and retain original physical CSV line references.
+2. **Exact set differences:** bidirectional SQL `EXCEPT` finds missing and extra IDs; `GROUP BY ... HAVING COUNT(*) > 1` finds repeated IDs.
+3. **Exact amount checks:** compare integer paise for unique same-date matches; repeated IDs are skipped, invalid or blank amounts and mismatched dates are marked not checked.
+4. **Content over filenames:** verify expected shops and dates from rows. This verifies coverage, not the completeness of each shop's sales.
+5. **Explicit schema mapping:** `prepare_csv.py` previews column, prefix and optional branch/supplier scope transformations before comparison; it blocks normalization collisions.
 
 ## Explore the sample cases
 
@@ -56,6 +78,11 @@ The web demo runs the same Python checks as the local app, but accepts **only bu
 ## Try it in a minute
 
 Use Python 3.11 or newer. No packages or API keys are needed.
+
+```powershell
+git clone https://github.com/srinath9121/export-replay.git
+cd export-replay
+```
 
 **Local app for your own CSVs:** Run the command below from the repository folder, then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The server runs on your computer and keeps uploads in memory.
 
@@ -83,11 +110,11 @@ Open **More sample checks** and run **10,000-row reconciliation benchmark** to r
 
 | Discrepancy | Planted in the files | Detected by the current app |
 | --- | ---: | --- |
-| Orders missing from the report | 12 | Yes |
-| Extra order IDs in the report | 5 | Yes |
-| Repeated IDs in the report | 7 | Yes |
-| Amount changes on otherwise matched orders | 6 | Yes, with amount checking on |
-| Status changes on otherwise matched orders | 4 | Not yet |
+| Orders missing from the report | 12 | 12/12 |
+| Extra order IDs in the report | 5 | 5/5 |
+| Repeated IDs in the report | 7 | 7/7 |
+| Amount changes on otherwise matched orders | 6 | 6/6, with amount checking on |
+| Status changes on otherwise matched orders | 4 | 0/4 (not implemented) |
 
 Both files still have 10,000 rows: the 5 extra IDs and 7 repetitions offset the 12 missing ones. The amount and status changes are on IDs that occur once in each file. Run **10,000-row amount check** for all six amount changes. Status changes are still outside the check.
 
@@ -109,9 +136,10 @@ The optional local command-line preparation step maps exact column headings befo
 using the same SQLite comparison engine. The original files are never modified.
 IDs remain exact by default, including leading zeroes.
 
-Try the preview on the fictional sample files first:
+Inspect the supported arguments, then try the preview on the fictional sample files first:
 
 ```powershell
+python .\prepare_csv.py --help
 python .\prepare_csv.py example-source.csv example-report.csv
 python .\prepare_csv.py example-source.csv example-report.csv --compare
 ```
@@ -161,6 +189,22 @@ reconciliation, line-item aggregation, marketplace settlement calculation, or
 an automatic ID matcher. Even a collision-free mapping requires confirmation
 that the IDs represent the same records.
 
+## Repository structure and verification
+
+| Path | Role |
+| --- | --- |
+| `export_replay_app.py` | Local HTTP server and in-memory verification engine (port 8765). |
+| `prepare_csv.py` | Explicit CSV schema/ID mapping and local comparison CLI. |
+| `benchmark.py` | Synthetic 10,000-row generator and benchmark verifier. |
+| `check_sql_replay.py` | SQL regression harness: broken, fixed and reordered. |
+| `vercel-demo/` and `api/` | Interactive sample-only demo and preview (port 8766). |
+| `test_*.py` | Unit and integration tests; run from the repository root. |
+
+```powershell
+python -m unittest discover
+python -m unittest -v test_export_replay_app test_vercel_demo
+```
+
 ## How the comparison works
 
 Python compares the list of expected shops with the shops found inside the received CSVs, using the contents rather than filenames. For the order comparison, Python tracks original line numbers. In-memory SQLite uses `EXCEPT` in both directions for missing and extra IDs and `GROUP BY` with `HAVING COUNT(*) > 1` for repeated IDs. The web demo sends a case name to [the sample-only endpoint](api/demo.py), which calls the same Python checks.
@@ -200,7 +244,7 @@ The public demo uses [Vercel Web Analytics](https://vercel.com/docs/analytics/pr
 The tracked page URL excludes query strings and fragments. Analytics does not receive CSV contents or sample clicks. The local app and preview do not use analytics.
 
 
-## Roadmap: marketplace reconciliation
+## Roadmap: marketplace reconciliation and optional local AI
 
 The current engine compares like-for-like order-level exports. These are possible future extensions, to be developed against actual customer formats and verified examples rather than assumed settlement rules.
 
@@ -210,6 +254,10 @@ The current engine compares like-for-like order-level exports. These are possibl
 | Returns, refunds and RTOs | Distinguish transaction types and aggregate valid multi-row orders before comparison. |
 | Settlement timing | Separate pending payments from missing records with an agreed date window. |
 | Different transaction identifiers | The local preparation CLI supports explicit column/prefix mapping and branch/supplier scopes. Client-specific cross-system mappings remain future work. |
+| Status changes | Detect changes in delivery, cancellation or RTO states for matched IDs. |
+| Marketplace and GST presets | Validate actual customer formats before implementing fee, rounding, lag or aggregation rules; do not assume universal provider behavior. |
+
+**Optional local-LLM sidecar (future, not implemented).** Explore Ollama or llama.cpp with a lightweight local model and constrained JSON for proposing column mappings, local document extraction, and drafting exception summaries. Proposed mappings require explicit confirmation and deterministic validation. The model never performs joins, sums or amount comparisons, never silently selects a match, and never uploads client data. Any PDF/Excel parser or model is an optional dependency outside the zero-dependency core. Evaluate accuracy, resource use and privacy before shipping. The SQLite engine remains the source of truth.
 
 ## Contributing
 
