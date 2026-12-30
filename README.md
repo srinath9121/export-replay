@@ -66,6 +66,8 @@ The core uses only the Python 3.11+ standard library: no packages or API keys.
 
 ## Explore the sample cases
 
+The compare check in step 02 offers three one-click, sample-only traps: equal totals hiding a missing and repeated ID, a ₹25 amount change for one matched order, and an ID-format mismatch requiring an explicit mapping. It displays the computed sum comparison, actual SQLite findings and original CSV lines. The public endpoint still accepts only predefined sample names, not client CSVs.
+
 | Try a case | What it shows |
 | --- | --- |
 | **Daily shop check** | Three of four shops have reported. Add the missing Kukatpally file and rerun the check: **3 of 4 → 4 of 4**. |

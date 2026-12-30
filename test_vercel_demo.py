@@ -53,6 +53,33 @@ class DemoTests(unittest.TestCase):
         self.assertTrue(result["replay"]["matches_expected"])
         self.assertEqual(result["findings"][1]["lines"], [3, 4])
 
+    def test_compare_trap_verdicts_and_line_evidence(self):
+        expected = {
+            "equal-total": (330750, 330750, [("Missing", "4103"), ("Duplicate", "4102")]),
+            "paisa-drift": (530666, 533166, [("Amount changed", "ORD-00511")]),
+            "id-format": (200000, 200000, [("Missing", "#1042"), ("Extra", "1042")]),
+        }
+        for sample, (source, report, findings) in expected.items():
+            with self.subTest(sample=sample):
+                result = self.call({"sample": sample})
+                self.assertEqual(result["totals_paise"], {"source": source, "report": report})
+                self.assertEqual(result["net_paise"], report - source)
+                self.assertEqual(result["finding_count"], len(findings))
+                self.assertEqual([(f["kind"], f["id"]) for f in result["findings"]], findings)
+                self.assertTrue(all(f["evidence"] for f in result["findings"]))
+                self.assertTrue(all(row["start"] >= 2 for f in result["findings"]
+                                    for entry in f["evidence"] for row in entry["rows"]))
+                self.assertTrue(result["explanation"])
+        drift = self.call({"sample": "paisa-drift"})["findings"][0]
+        self.assertIn("+₹25.00", drift["detail"])
+        self.assertIn("collapse distinct source IDs", self.call({"sample": "id-format"})["explanation"])
+
+    def test_compare_trap_rejects_client_data(self):
+        for sample in ("equal-total", "paisa-drift", "id-format"):
+            with self.subTest(sample=sample), self.assertRaises(HTTPError) as ctx:
+                self.call({"sample": sample, "source": "private.csv"})
+            self.assertEqual(ctx.exception.code, 400)
+
     def test_amount_replay_matches_all_six_and_shows_both_rows(self):
         with urlopen(self.base + "/", timeout=5) as response:
             body = response.read().decode()
@@ -154,6 +181,9 @@ class DemoTests(unittest.TestCase):
         self.assertNotIn('class="mode"', body)
         self.assertNotIn('href="#audit"', body.split('id="orders"', 1)[1].split('</section>', 1)[0])
         self.assertIn('LIVE EXAMPLE / 4-ORDER SAMPLE', body)
+        for control in ('orders-run', 'orders-paisa', 'orders-format', 'orders-verdict'):
+            self.assertIn(f'id="{control}"', body)
+        self.assertIn('Try the compare check.', body)
         self.assertIn('up to 50,000 rows per file', body)
         self.assertIn('up to 50,000 rows per file', readme.lower())
         self.assertNotIn('<iframe', body)
@@ -170,8 +200,8 @@ class DemoTests(unittest.TestCase):
         self.assertIn('future, not implemented', readme)
         with urlopen(self.base + "/replay.js", timeout=5) as response:
             script = response.read().decode()
-        self.assertIn('ordersRun.addEventListener("click", () => runOrders())', script)
-        self.assertIn('void runOrders(true);', script)
+        self.assertIn('button.addEventListener("click", () => runOrders(sample))', script)
+        self.assertIn('void runOrders();', script)
         self.assertIn('rows.firstElementChild.open = true', script)
         self.assertIn('void runShops(false);', script)
 
