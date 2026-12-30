@@ -27,7 +27,7 @@
       <p class="lead">Matching grand totals do not prove your report is right. Catch silent CSV and invoice mismatches down to the paisa before daily close, payout reconciliation, or GST filing.</p>
       <div class="intro-links">
         <a class="primary-link" href="#audit">Book a Sample Audit <span aria-hidden="true">↓</span></a>
-        <a class="jump" href="#shops">Try the 4-Step Demo <span aria-hidden="true">↓</span></a>
+        <a class="jump" href="#orders">Try the Compare Check <span aria-hidden="true">↓</span></a>
       </div>
       <p class="small intro-privacy">Interactive sample in your browser. Real client CSV checks run offline in local memory.</p>
     </div>
@@ -91,30 +91,45 @@
         <p id="shops-trail" class="small trail" hidden></p>
       </div>
     </section>
-    <section class="check" id="orders" aria-labelledby="orders-heading">
-      <div class="section-copy">
-        <p class="kicker">02 / ORDER MATCH</p>
-        <h2 id="orders-heading">Try the compare check.</h2>
-        <p>Would you approve these reports? Pick a sample and compare the exact rows before deciding.</p>
-        <div class="actions" role="group" aria-label="Choose a sample comparison">
-          <button id="orders-run" type="button" aria-pressed="true">Zero-net trap</button>
-          <button id="orders-paisa" class="secondary" type="button" aria-pressed="false">Paisa drift</button>
-          <button id="orders-format" class="secondary" type="button" aria-pressed="false">ID format trap</button>
+    <section class="check compare-workbench" id="orders" aria-labelledby="orders-heading">
+      <div class="workbench-heading">
+        <div class="section-copy">
+          <p class="kicker">02 / ORDER MATCH</p>
+          <h2 id="orders-heading">Compare before you approve.</h2>
+          <p>Two ledgers. Every matching ID, missing row and changed amount made visible.</p>
         </div>
-        <p class="small trail">Sample files only. Run locally to check your own exports.</p>
-      </div>
-      <div class="sheet">
-        <div class="sheet-head"><span>SAMPLE AUDIT</span><span id="orders-count">4 ROWS EACH</span></div>
-        <div class="sheet-status" aria-live="polite" aria-atomic="true">
-          <p id="orders-status" class="status-label">Ready to compare</p>
-          <p id="orders-note" class="small">Choose a sample to compare.</p>
-          <div id="orders-verdict" class="trail" hidden>
-            <p id="orders-sum" class="status-label"></p>
-            <p id="orders-check" class="status-label"></p>
-            <p id="orders-totals" class="small"></p>
+        <div class="workbench-presets">
+          <p class="kicker">SELECT A SAMPLE</p>
+          <div class="actions" role="group" aria-label="Choose a sample comparison">
+            <button id="orders-run" type="button" aria-pressed="true">Zero-net trap</button>
+            <button id="orders-paisa" class="secondary" type="button" aria-pressed="false">Paisa drift</button>
+            <button id="orders-format" class="secondary" type="button" aria-pressed="false">ID format trap</button>
           </div>
         </div>
-        <div id="orders-rows" class="order-list" hidden></div>
+      </div>
+      <div class="sheet workbench-sheet">
+        <div class="workbench-mast">
+          <div><p class="kicker">EXPORT REPLAY / COMPARE</p><p class="workbench-name">Reconciliation workspace</p></div>
+          <span id="orders-count" class="workbench-count">4 ROWS EACH</span>
+        </div>
+        <div class="workbench-body">
+          <div class="sheet-status" aria-live="polite" aria-atomic="true">
+            <p id="orders-status" class="status-label">Ready to compare</p>
+            <p id="orders-note" class="small">Choose a sample to compare.</p>
+            <div id="orders-verdict" class="workbench-verdict" hidden>
+              <div class="verdict-cell"><span class="kicker">TOTALS CHECK</span><p id="orders-sum" class="status-label"></p></div>
+              <div class="verdict-cell"><span class="kicker">ROW-LEVEL CHECK</span><p id="orders-check" class="status-label"></p></div>
+              <p id="orders-totals" class="small"></p>
+            </div>
+          </div>
+          <div id="orders-ledger" class="ledger" hidden>
+            <div class="ledger-head"><span>SOURCE CSV</span><span>EXACT ID</span><span>REPORT CSV</span></div>
+            <div id="orders-ledger-rows"></div>
+            <p class="small ledger-hint">Grouped by exact ID, not CSV order. Select a flagged connection to inspect its original lines.</p>
+          </div>
+          <div id="orders-rows" class="order-list workbench-evidence" hidden></div>
+          <p class="small workbench-footer">Sample files only · <a href="https://github.com/srinath9121/export-replay#try-it-in-a-minute" target="_blank" rel="noopener noreferrer">Run locally to compare your own exports ↗</a></p>
+        </div>
       </div>
     </section>
     <section class="check" id="medium" aria-labelledby="medium-heading">

@@ -98,6 +98,51 @@ function addFinding(target, finding) {
   }
   detail.append(proof);
   target.append(detail);
+  return detail;
+}
+
+// Reuse the engine's findings; the visual layer only arranges source evidence.
+function renderLedger(target, ledger, findings, evidence, display) {
+  target.replaceChildren();
+  for (const group of ledger) {
+    const relevant = findings.map((finding, index) => ({finding, index}))
+      .filter(item => item.finding.id === group.id);
+    const issue = relevant.length > 0;
+    const lane = make("div", undefined, "ledger-lane" + (issue ? " issue" : ""));
+    const side = role => {
+      const cell = make("div", undefined, "ledger-side");
+      if (!group[role].length) {
+        cell.append(make("div", "No matching row", "ledger-empty"));
+        return cell;
+      }
+      for (const record of group[role]) {
+        const card = make("div", undefined, "ledger-card");
+        const identity = make("div", undefined, "ledger-identity");
+        identity.append(make("strong", group.id), make("span", "Line " + record.line, "ledger-line"));
+        card.append(identity, make("span", display(record.amount_paise), "ledger-money"));
+        cell.append(card);
+      }
+      return cell;
+    };
+    const connection = make("div", undefined, "ledger-connection");
+    if (issue) {
+      const label = relevant.map(item => item.finding.kind === "Duplicate" ? "Repeated" : item.finding.kind).join(" / ");
+      const button = make("button", label, "ledger-route");
+      button.type = "button";
+      button.setAttribute("aria-label", label + ": inspect " + group.id);
+      button.addEventListener("click", () => {
+        for (const item of relevant) evidence[item.index].open = true;
+        const first = evidence[relevant[0].index];
+        first.querySelector("summary")?.focus();
+        first.scrollIntoView({block: "nearest"});
+      });
+      connection.append(button);
+    } else {
+      connection.append(make("span", "ID matched", "ledger-match"));
+    }
+    lane.append(side("source"), connection, side("report"));
+    target.append(lane);
+  }
 }
 
 const orderPresets = [
@@ -108,18 +153,19 @@ const orderPresets = [
 async function runOrders(sample = "equal-total") {
   const rows = el("orders-rows");
   const verdict = el("orders-verdict");
+  const ledger = el("orders-ledger");
   for (const [button, name] of orderPresets) {
     button.disabled = true;
     button.setAttribute("aria-pressed", String(sample === name));
     button.classList.toggle("secondary", sample !== name);
   }
-  rows.hidden = verdict.hidden = true;
+  rows.hidden = verdict.hidden = ledger.hidden = true;
   el("orders-count").textContent = "CHECKING";
   status("orders", "Comparing sample orders…", "Reading the sample source and report.");
   try {
     const result = await runSample(sample);
     const totals = result.totals_paise;
-    if (!totals || !Number.isSafeInteger(totals.source) || !Number.isSafeInteger(totals.report) ||
+    if (!Array.isArray(result.ledger) || !totals || !Number.isSafeInteger(totals.source) || !Number.isSafeInteger(totals.report) ||
         result.net_paise !== totals.report - totals.source ||
         (result.replay && !result.replay.matches_expected)) {
       throw Error("The sample result could not be verified.");
@@ -139,11 +185,12 @@ async function runOrders(sample = "equal-total") {
       result.source_rows + (result.source_rows === 1 ? " ROW EACH" : " ROWS EACH") :
       result.source_rows + " / " + result.report_rows + " ROWS";
     rows.replaceChildren();
-    for (const finding of result.findings) addFinding(rows, finding);
+    const evidence = result.findings.map(finding => addFinding(rows, finding));
+    renderLedger(el("orders-ledger-rows"), result.ledger, result.findings, evidence, display);
     if (rows.firstElementChild) rows.firstElementChild.open = true;
     const count = result.finding_count + (result.finding_count === 1 ? " issue found" : " issues found");
     status("orders", count, result.explanation, hasFindings ? "hold" : "good");
-    rows.hidden = verdict.hidden = false;
+    rows.hidden = verdict.hidden = ledger.hidden = false;
   } catch (error) {
     el("orders-count").textContent = "NOT CHECKED";
     status("orders", "Couldn’t compare the sample", error.message, "hold");
