@@ -94,15 +94,25 @@
     <section class="check" id="orders" aria-labelledby="orders-heading">
       <div class="section-copy">
         <p class="kicker">02 / ORDER MATCH</p>
-        <h2 id="orders-heading">Do the orders match?</h2>
-        <p>Four sample rows and ₹3,307.50 on both sides. See why matching totals don’t prove the report is right.</p>
-        <div class="actions"><button id="orders-run" type="button">Compare sample orders</button></div>
+        <h2 id="orders-heading">Try the compare check.</h2>
+        <p>Would you approve these reports? Pick a sample and compare the exact rows before deciding.</p>
+        <div class="actions" role="group" aria-label="Choose a sample comparison">
+          <button id="orders-run" type="button" aria-pressed="true">Zero-net trap</button>
+          <button id="orders-paisa" class="secondary" type="button" aria-pressed="false">Paisa drift</button>
+          <button id="orders-format" class="secondary" type="button" aria-pressed="false">ID format trap</button>
+        </div>
+        <p class="small trail">Sample files only. Run locally to check your own exports.</p>
       </div>
       <div class="sheet">
-        <div class="sheet-head"><span>SAMPLE AUDIT</span><span>4 ROWS EACH</span></div>
+        <div class="sheet-head"><span>SAMPLE AUDIT</span><span id="orders-count">4 ROWS EACH</span></div>
         <div class="sheet-status" aria-live="polite" aria-atomic="true">
           <p id="orders-status" class="status-label">Ready to compare</p>
-          <p id="orders-note" class="small">The check compares order IDs, not amounts or payment status.</p>
+          <p id="orders-note" class="small">Choose a sample to compare.</p>
+          <div id="orders-verdict" class="trail" hidden>
+            <p id="orders-sum" class="status-label"></p>
+            <p id="orders-check" class="status-label"></p>
+            <p id="orders-totals" class="small"></p>
+          </div>
         </div>
         <div id="orders-rows" class="order-list" hidden></div>
       </div>
