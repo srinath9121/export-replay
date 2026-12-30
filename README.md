@@ -7,7 +7,7 @@
 - **Multi-branch retail shops and B2B operations teams:** verify daily shop sales and comparable vendor order reports.
 - **D2C and e-commerce teams:** compare like-for-like order exports; payment gateway and settlement rules need a separately agreed scope.
 
-[Try the live sample demo](https://export-replay.vercel.app/) · [Book a done-for-you audit](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry) · [Run locally](#try-it-in-a-minute)
+[Try the live sample demo](https://export-replay.vercel.app/) · [Book a Sample Audit](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry) · [Run locally](#try-it-in-a-minute)
 
 ## Why this exists
 
@@ -19,6 +19,7 @@ Missing orders, repeated IDs and changed amounts can hide inside matching subtot
 | `4102` | ₹799.00 | ₹799.00 × 2 | Repeated | +₹799.00 |
 | `4101` | ₹1,250.00 | ₹1,250.00 | Matched ID | ₹0.00 |
 | `4104` | ₹459.50 | ₹459.50 | Matched ID | ₹0.00 |
+| **Grand total** | **₹3,307.50** | **₹3,307.50** | **Net variance** | **₹0.00** |
 
 In a separate 10,000-row synthetic sample, `ORD-00511` changes from ₹5,306.66 to ₹5,331.66 (+₹25.00). These are fictional discrepancies, not customer losses.
 
@@ -28,8 +29,8 @@ If you don’t want to prepare columns or run Python yourself, choose a fixed-sc
 
 | Package | Price | What you receive |
 | --- | --- | --- |
-| **Starter Sample Audit** | ₹1,499 / $39 one-time | One historical month, two comparable CSVs (up to 5,000 rows total), a discrepancy report with original row references. |
-| **5-Day Audit & Reusable Setup** | ₹4,999–₹9,999 / $149–$299 one-time | Configure checks for two agreed CSV formats (or Excel exports converted into compatible CSVs), with explicit column/ID mappings and a reusable local runner. |
+| **Starter Sample Audit** | ₹1,499 / $39 one-time | One historical month, two comparable CSVs (up to 5,000 rows per file), a discrepancy report with original row references. |
+| **5-Day Audit & Reusable Setup** | From ₹4,999 (international $149–$299) · one-time | ₹4,999 for two comparable 1:1 invoice or branch CSV formats (or Excel exports converted to CSV), with column/ID mappings and a reusable local runner. Custom multi-line or marketplace formats: ₹7,999–₹9,999, quoted after sample review. |
 
 The starter audit targets 48–72 hours and custom setup targets five days after scope and usable files are confirmed. Multi-line grouping, settlement rules and other provider-specific adapters are scoped only after inspecting representative examples; they are not built-in features. Scope, deliverables, fees and turnaround are agreed before work begins. [See the audit options](https://export-replay.vercel.app/#audit).
 
@@ -37,7 +38,7 @@ The starter audit targets 48–72 hours and custom setup targets five days after
 2. Agree on scope and safe file sharing.
 3. Review the discrepancy report, with original row references and applicable amount differences.
 
-[**Request a sample audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A)
+[**Book a Sample Audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A)
 
 **Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. The local engine processes CSVs in memory, without sending them to cloud databases or third-party AI APIs. For paid work, we agree on safe file sharing, report delivery and retention before receiving files. Downloaded findings are files you control. Do not attach confidential records to the initial enquiry.
 
