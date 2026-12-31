@@ -56,6 +56,39 @@ Setup is ₹4,999 for comparable 1:1 invoice or branch CSVs. Custom multi-line S
 
 ## Engineering architecture
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/architecture-dark.svg">
+  <img alt="Architecture of Export Replay: public fictional sample API, local Python and SQLite engine, and experimental browser-local workspace with column confirmation, SQLite WASM, evidence, read-only SQL and CSV export" src="docs/architecture/architecture-light.svg">
+</picture>
+
+[Editable diagram source](docs/architecture/architecture.json) · Rendered locally with [Archify](https://github.com/tt-a1i/archify) (v3.5.0, commit `cbda75c`).
+
+### Experimental browser-local workbench
+
+[Workbench source and instructions](experimental/workbench/README.md) · [Standalone HTML](experimental/workbench/index.html)
+
+The experimental workbench is in this repository but **not deployed on the public demo**. It makes the comparison directly in the browser instead of uploading CSVs to the sample API.
+
+| Stage | Implementation |
+| --- | --- |
+| Select and map files | Two UTF-8 CSVs, explicit ID/date/INR amount selection and confirmation |
+| Reconcile | Time-bounded Web Worker, bundled sql.js 1.13.0 (SQLite WASM), exact IDs and integer-paise amounts |
+| Inspect | Comparison, search/filter/sort, source-line evidence and manual review |
+| Correct or revisit | Undo/redo for mapping and review decisions; changed inputs invalidate old results and require confirmation |
+| Query and export | Isolated read-only SQL snapshot and downloadable evidence CSV; queries/review cannot change the computed verdict |
+
+**Try it locally with fictional files:**
+
+```sh
+python -m http.server 8767 --directory experimental/workbench
+```
+
+Open `http://127.0.0.1:8767`. Choose the sample or the provided [original CSV](experimental/workbench/fixtures/original.csv) and [report CSV](experimental/workbench/fixtures/report.csv), confirm columns, and compare. The fixture produces three findings and a ₹0.01 total difference.
+
+The current test limit is 5,000,000 bytes and 50,000 rows per file, not a billing tier. There is no payment system, Excel importer, local AI model or persistent history in this workbench. Use synthetic data until security, accessibility, mobile download and Python/browser parity checks are complete.
+
+### Python core
+
 The core uses only the Python 3.11+ standard library: no packages or API keys.
 
 1. **In-memory SQLite:** parse CSVs into temporary tables and retain original physical CSV line references.
