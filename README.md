@@ -4,7 +4,7 @@
 
 Export Replay is a zero-dependency, offline Python + SQLite reconciliation engine. It compares compatible order, invoice and sales CSVs for missing IDs, repeated IDs and eligible amount differences down to the paisa. No Excel lookup formulas, no cloud upload for local checks, no AI guesswork.
 
-**[Try the interactive demo](https://export-replay.vercel.app/)** · **[Book a Sample Audit (₹1,499 / $39)](#done-for-you-reconciliation-audit)** · [Run locally](#try-it-in-a-minute)
+**[Try the interactive demo](https://export-replay.vercel.app/)** · **[Request an audit](#reconciliation-support)** · [Run locally](#try-it-in-a-minute)
 
 ## Why matching totals fail (sample example)
 
@@ -32,23 +32,13 @@ In a separate 10,000-row synthetic sample, `ORD-00511` changes from ₹5,306.66 
 - **Multi-branch retail shops and B2B operations teams:** verify daily shop sales and comparable vendor statements.
 - **D2C and e-commerce teams:** compare like-for-like order exports; gateway and settlement adapters require a separately agreed scope.
 
-## Done-for-you reconciliation audit
+## Reconciliation support
 
-Skip spreadsheet cleanup and Python setup. Choose a fixed-scope local reconciliation service.
+Need help checking your own exports or setting up a repeatable local check? Describe the two file formats, the matching fields, and the date range. We can agree on scope and the evidence report before sharing files.
 
-| Option | India (INR) | International (USD) | Target turnaround | What's included |
-| --- | --- | --- | --- | --- |
-| **Starter Sample Audit** (one-time) | ₹1,499 | $39 | 48–72 hours | One historical month across two comparable CSVs (up to 5,000 rows per file), exception sheet with original source line references. |
-| **5-Day Audit & Reusable Setup** (one-time) | From ₹4,999 | $149–$299 | 5 days | Up to 50,000 rows per file (10 MiB maximum per file), explicit column/ID mapping and a reusable local runner. |
-| **Optional Monthly Check** (after initial audit) | ₹2,499–₹4,999/month | $79–$149/month | Monthly; target 48 hours per agreed check | Re-run the agreed comparison on comparable month-end exports and deliver an exception report. |
+[**Request an audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry)
 
-Setup is ₹4,999 for comparable 1:1 invoice or branch CSVs. Custom multi-line Shopify, Razorpay or marketplace formats are ₹7,999–₹9,999, quoted after sample review. Multi-line grouping, settlement rules and other provider-specific adapters are not built-in features. Scope, deliverables, fees and turnaround are agreed before work begins; turnaround starts after usable files and scope are confirmed. This is a reconciliation check, not a tax-filing certification or guarantee that all payments are correct. [See the audit options](https://export-replay.vercel.app/#audit).
-
-1. Describe the source and report formats, date range and matching fields.
-2. Agree on scope and secure file sharing.
-3. Review the exception report, with original row references and applicable amount differences.
-
-[**Book a Sample Audit →**](mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A)
+Export Replay checks comparable records; it is not a tax-filing certification, complete payout audit or guarantee that every payment is correct.
 
 **Data stays private.** The public demo accepts built-in fictional samples only; it has no file upload. Real CSV checks run offline in local RAM, without sending files to the website, cloud databases or external AI APIs. Agree on secure transfer, report delivery and retention/deletion before sharing sensitive files. Downloaded findings are files you control. Do not attach confidential records to your initial enquiry.
 
@@ -67,7 +57,7 @@ Setup is ₹4,999 for comparable 1:1 invoice or branch CSVs. Custom multi-line S
 
 [Workbench source and instructions](experimental/workbench/README.md) · [Standalone HTML](experimental/workbench/index.html)
 
-The experimental workbench is in this repository but **not deployed on the public demo**. It makes the comparison directly in the browser instead of uploading CSVs to the sample API.
+The experimental workbench is separate from the public sample demo. [Open the hosted experimental preview](https://export-replay.vercel.app/workbench-preview.html) using fictional or non-sensitive CSVs. It makes the comparison directly in the browser instead of uploading CSVs to the sample API.
 
 ![Experimental Home screen: matching totals hide missing and duplicate orders](docs/architecture/home-preview.jpg)
 
@@ -89,7 +79,7 @@ python -m http.server 8767 --directory experimental/workbench
 
 Open `http://127.0.0.1:8767`. Choose the sample or the provided [original CSV](experimental/workbench/fixtures/original.csv) and [report CSV](experimental/workbench/fixtures/report.csv), confirm columns, and compare. The fixture produces three findings and a ₹0.01 total difference.
 
-The current test limit is 5,000,000 bytes and 50,000 rows per file, not a billing tier. There is no payment system, Excel importer, local AI model or persistent history in this workbench. Use synthetic data until security, accessibility, mobile download and Python/browser parity checks are complete.
+The current test limit is 5,000,000 bytes and up to 50,000 rows per file. There is no payment system, Excel importer, local AI model or persistent history in this workbench. Use synthetic data until security, accessibility, mobile download and Python/browser parity checks are complete.
 
 ### Python core
 
@@ -278,7 +268,7 @@ Open [http://127.0.0.1:8766](http://127.0.0.1:8766) directly in your browser whi
 
 ## Hosting
 
-Vercel deploys this repository from `main`. [The deployment config](vercel.json) serves only demo assets, two fictional CSV downloads, and an endpoint restricted to predefined sample names. No database or API keys are required.
+Vercel deploys this repository from `main`. [The deployment config](vercel.json) serves the sample demo, fictional fixtures, the sample-only API and a separate experimental workbench preview with a restrictive, route-specific content security policy. The workbench has no analytics or network uploads. No database or API keys are required.
 The public demo uses [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) for page views.
 The tracked page URL excludes query strings and fragments. Analytics does not receive CSV contents or sample clicks. The local app and preview do not use analytics.
 

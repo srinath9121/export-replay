@@ -1,0 +1,31 @@
+"""Check the hosted artifact and its isolated Content Security Policy."""
+import base64
+import hashlib
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+class WorkbenchHostingTests(unittest.TestCase):
+    def test_hosted_artifact_matches_local_and_hashes(self):
+        local = (ROOT / "experimental/workbench/index.html").read_bytes()
+        hosted = (ROOT / "vercel-demo/public/workbench-preview.html").read_bytes()
+        self.assertEqual(local, hosted)
+        config = json.loads((ROOT / "vercel.json").read_text())
+        base, preview = config["headers"]
+        self.assertEqual(base["source"], r"/((?!workbench-preview\.html$).*)")
+        self.assertEqual(preview["source"], "/workbench-preview.html")
+        headers = {x["key"]: x["value"] for x in preview["headers"]}
+        csp = headers["Content-Security-Policy"]
+        baseline = {x["key"]: x["value"] for x in base["headers"]}["Content-Security-Policy"]
+        self.assertIn("script-src 'self'; style-src 'self'; connect-src 'self'", baseline)
+        self.assertNotIn("wasm-unsafe-eval", baseline)
+        for directive in ("connect-src 'none'", "worker-src blob:", "frame-ancestors 'none'"):
+            self.assertIn(directive, csp)
+        self.assertNotIn("'unsafe-inline'", csp)
+        self.assertIn("noindex", headers["X-Robots-Tag"])
+        for value in re.findall(rb"<script[^>]*>(.*?)</script>|<style>(.*?)</style>", hosted, re.S):
+            digest = base64.b64encode(hashlib.sha256(value[0] or value[1]).digest()).decode()
+            self.assertIn("'sha256-" + digest + "'", csp)

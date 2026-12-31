@@ -10,7 +10,7 @@
   },
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!workbench-preview\\.html$).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -23,6 +23,27 @@
         {
           "key": "Referrer-Policy",
           "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/workbench-preview.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-UiIwXW6Qql0nn6H8zkkKzVLZcpS33G5zMWrYr3KKGfo=' 'sha256-aOHboKMNcdgHxCEMP57QZTC/Y0uwcQ4FfD2NUzcZN+k='; worker-src blob:; style-src 'sha256-1EK1Nnmu4KXBb8ZB39fUsGS1rljU2z62hA5b6v/FHGM='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }
