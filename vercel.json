@@ -47,5 +47,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/workbench-preview.html",
+      "permanent": false
+    }
   ]
 }
