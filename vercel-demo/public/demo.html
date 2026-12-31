@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare comparable invoice, sales and order CSVs for missing entries, duplicate IDs and changed amounts. Try the sample or request a fixed-scope audit.">
+<title>Export Replay | Check before you send</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="/replay.css">
+<script src="/analytics.js" defer></script>
+<script src="/replay.js" defer></script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="wordmark" href="/demo.html" aria-label="Export Replay home"><img class="brand-icon" src="/logo.svg" alt="" width="31" height="31">Export Replay</a>
+    <div class="mast-status">
+      <a class="beta-link" href="#audit">Book a Sample Audit <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="intro-title">
+    <div class="intro-copy">
+      <p class="kicker">DAILY SALES &amp; ORDER RECONCILIATION</p>
+      <h1 id="intro-title">Find missing orders, duplicates and wrong amounts.</h1>
+      <p class="lead">Matching grand totals do not prove your report is right. Catch silent CSV and invoice mismatches down to the paisa before daily close, payout reconciliation, or GST filing.</p>
+      <div class="intro-links">
+        <a class="primary-link" href="#audit">Book a Sample Audit <span aria-hidden="true">↓</span></a>
+        <a class="jump" href="#orders">Try the Compare Check <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="small intro-privacy">Interactive sample in your browser. Real client CSV checks run offline in local memory.</p>
+    </div>
+    <section class="intro-proof" aria-labelledby="proof-heading">
+      <p class="kicker">LIVE EXAMPLE / 4-ORDER SAMPLE</p>
+      <h2 id="proof-heading">Matching totals can hide wrong orders.</h2>
+      <p>Both files total ₹3,307.50 across 4 rows each, yet one order disappeared and another was counted twice.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Comparison of sample source and report">
+        <table class="comparison-table">
+          <thead><tr><th scope="col">Order ID</th><th scope="col">Finding</th><th scope="col">Variance</th><th scope="col">Source CSV</th><th scope="col">Report CSV</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">4103</th><td><span class="finding-badge issue">Missing in report</span></td><td>−₹799.00</td><td>₹799.00</td><td>—</td></tr>
+            <tr><th scope="row">4102</th><td><span class="finding-badge issue">Repeated (×2)</span></td><td>+₹799.00</td><td>₹799.00</td><td>₹799.00 × 2</td></tr>
+            <tr><th scope="row">4101</th><td><span class="finding-badge match">Matched ID</span></td><td>₹0.00</td><td>₹1,250.00</td><td>₹1,250.00</td></tr>
+            <tr><th scope="row">4104</th><td><span class="finding-badge match">Matched ID</span></td><td>₹0.00</td><td>₹459.50</td><td>₹459.50</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Grand total</th><td><strong>2 hidden errors</strong></td><td><strong>₹0.00 net</strong></td><td><strong>₹3,307.50</strong></td><td><strong>₹3,307.50</strong></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small mobile-table-hint">Scroll across to compare source and report values.</p>
+      <p class="small">A standard Excel SUM check passes both files. Export Replay flags the exact rows.</p>
+    </section>
+  </section>
+  <section class="editorial-block" aria-labelledby="catches-heading">
+    <p class="kicker">WHAT IT CATCHES</p>
+    <h2 id="catches-heading">Three checks. One clear report.</h2>
+    <div class="editorial-grid">
+      <div><h3>Missing orders &amp; invoices</h3><p>Find order or invoice IDs present in one comparable export but not the other.</p></div>
+      <div><h3>Duplicate entries</h3><p>Flag repeated IDs before a report is sent.</p></div>
+      <div><h3>Changed amounts</h3><p>Find changed rupee amounts down to the paisa for unique IDs with matching dates.</p></div>
+    </div>
+    <p><strong>Built for:</strong> CA firms comparing purchase registers with compatible GSTR-2B or invoice exports, multi-branch shops verifying daily store sheets, B2B operations teams comparing vendor statements, and D2C teams checking order and settlement CSVs with agreed matching rules.</p>
+  </section>
+  <div class="workspace">
+    <section class="check" id="shops" aria-labelledby="shops-heading">
+      <div class="section-copy">
+        <p class="kicker">01 / SHOP COVERAGE</p>
+        <h2 id="shops-heading">Did every shop report?</h2>
+        <p>Four shops owe a sales file for 8 Dec. Check what came in, then add the missing sample file.</p>
+        <div class="actions">
+          <button id="shops-start" type="button">Check shop files</button>
+          <button id="shops-fix" type="button" hidden>Add the fourth file</button>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head">
+          <span>SALES DATE</span><span>08 DEC 2026</span>
+        </div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="shops-status" class="status-label">Not checked yet</p>
+          <p id="shops-note" class="small">Four shops expected.</p>
+        </div>
+        <ul id="shops-rows" class="shop-list" aria-label="Shop file status">
+          <li><span>Ameerpet</span><span class="entry-state">Not checked</span></li>
+          <li><span>Madhapur</span><span class="entry-state">Not checked</span></li>
+          <li><span>Gachibowli</span><span class="entry-state">Not checked</span></li>
+          <li><span>Kukatpally</span><span class="entry-state">Not checked</span></li>
+        </ul>
+        <p id="shops-trail" class="small trail" hidden></p>
+      </div>
+    </section>
+    <section class="check compare-workbench" id="orders" aria-labelledby="orders-heading">
+      <div class="workbench-heading">
+        <div class="section-copy">
+          <p class="kicker">02 / ORDER MATCH</p>
+          <h2 id="orders-heading">Compare before you approve.</h2>
+          <p>Two ledgers. Every matching ID, missing row and changed amount made visible.</p>
+        </div>
+        <div class="workbench-presets">
+          <p class="kicker">SELECT A SAMPLE</p>
+          <div class="actions" role="group" aria-label="Choose a sample comparison">
+            <button id="orders-run" type="button" aria-pressed="true">Zero-net trap</button>
+            <button id="orders-paisa" class="secondary" type="button" aria-pressed="false">Paisa drift</button>
+            <button id="orders-format" class="secondary" type="button" aria-pressed="false">ID format trap</button>
+          </div>
+        </div>
+      </div>
+      <div class="sheet workbench-sheet">
+        <div class="workbench-mast">
+          <div><p class="kicker">EXPORT REPLAY / COMPARE</p><p class="workbench-name">Reconciliation workspace</p></div>
+          <span id="orders-count" class="workbench-count">4 ROWS EACH</span>
+        </div>
+        <div class="workbench-body">
+          <div class="sheet-status" aria-live="polite" aria-atomic="true">
+            <p id="orders-status" class="status-label">Ready to compare</p>
+            <p id="orders-note" class="small">Choose a sample to compare.</p>
+            <div id="orders-verdict" class="workbench-verdict" hidden>
+              <div class="verdict-cell"><span class="kicker">TOTALS CHECK</span><p id="orders-sum" class="status-label"></p></div>
+              <div class="verdict-cell"><span class="kicker">ROW-LEVEL CHECK</span><p id="orders-check" class="status-label"></p></div>
+              <p id="orders-totals" class="small"></p>
+            </div>
+          </div>
+          <div id="orders-ledger" class="ledger" hidden>
+            <div class="ledger-head"><span>SOURCE CSV</span><span>EXACT ID</span><span>REPORT CSV</span></div>
+            <div id="orders-ledger-rows"></div>
+            <p class="small ledger-hint">Grouped by exact ID, not CSV order. Select a flagged connection to inspect its original lines.</p>
+          </div>
+          <div id="orders-rows" class="order-list workbench-evidence" hidden></div>
+          <p class="small workbench-footer">Sample files only · <a href="https://github.com/srinath9121/export-replay#try-it-in-a-minute" target="_blank" rel="noopener noreferrer">Run locally to compare your own exports ↗</a></p>
+        </div>
+      </div>
+    </section>
+    <section class="check" id="medium" aria-labelledby="medium-heading">
+      <div class="section-copy">
+        <p class="kicker">03 / FULL DAILY REPORT</p>
+        <h2 id="medium-heading">Same totals. Wrong orders.</h2>
+        <p>Replay one sales day across four sample shops. Both exports have 240 rows, and even the subtotal for each shop agrees.</p>
+        <div class="actions"><button id="medium-run" type="button">Check the 240-order sample</button></div>
+        <p class="sample-downloads">
+          <a href="/samples/source-240.csv" download>Source CSV</a>
+          <a href="/samples/report-240.csv" download>Report CSV</a>
+        </p>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><span>DAILY ORDER EXPORTS</span><span>240 ROWS EACH</span></div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="medium-status" class="status-label">Not checked yet</p>
+          <p id="medium-note" class="small">Run the check, then open a finding to see the original rows.</p>
+          <p id="medium-totals" class="small" hidden></p>
+        </div>
+        <div id="medium-rows" class="order-list" hidden></div>
+      </div>
+    </section>
+    <section class="check" id="amounts" aria-labelledby="amounts-heading">
+      <div class="section-copy">
+        <p class="kicker">04 / AMOUNT CHECK</p>
+        <h2 id="amounts-heading">Same order. Different amount.</h2>
+        <p>An order can appear in both files and still have the wrong total. Check 10,000 sample rows per file and open a flagged order to see the difference down to the paisa.</p>
+        <div class="actions"><button id="amounts-run" type="button">Check sample amounts</button></div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><span>INR ORDER TOTALS</span><span>10,000 ROWS EACH</span></div>
+        <div class="sheet-status" aria-live="polite" aria-atomic="true">
+          <p id="amounts-status" class="status-label">Not checked yet</p>
+          <p id="amounts-note" class="small">Amounts are compared only if an order appears once on each side and the dates match.</p>
+        </div>
+        <div id="amounts-rows" class="order-list" hidden></div>
+      </div>
+    </section>
+  </div>
+  <section class="editorial-block" aria-labelledby="benchmark-heading">
+    <p class="kicker">SYNTHETIC BENCHMARK / 10,000 ROWS PER FILE</p>
+    <h2 id="benchmark-heading">30 of 30 planted ID and amount discrepancies detected.</h2>
+    <div class="benchmark-grid">
+      <div><strong>12/12</strong><span>Missing orders</span></div>
+      <div><strong>7/7</strong><span>Repeated IDs</span></div>
+      <div><strong>6/6</strong><span>Changed amounts</span></div>
+      <div><strong>5/5</strong><span>Extra IDs</span></div>
+    </div>
+    <p class="small">Benchmark tests deterministic ID and rupee matching on 10,000 synthetic rows per file. Four planted status changes are not supported; status tracking is on the roadmap. <a href="https://github.com/srinath9121/export-replay#10000-row-reconciliation-benchmark" target="_blank" rel="noopener noreferrer">Benchmark method ↗</a></p>
+  </section>
+  <section class="editorial-block" aria-labelledby="how-heading">
+    <p class="kicker">HOW IT WORKS</p>
+    <h2 id="how-heading">From two files to a discrepancy report.</h2>
+    <ol class="editorial-grid steps">
+      <li><h3>Share two exports</h3><p>Tell us the two export formats, date range and matching fields. Excel exports can be converted to CSV.</p></li>
+      <li><h3>Exact line-by-line matching</h3><p>Compare matching IDs and eligible amounts using agreed rules, without AI guesswork.</p></li>
+      <li><h3>Clean exception report</h3><p>Receive a list of findings with original row references and applicable rupee differences. Reusable checks are included in the setup option.</p></li>
+    </ol>
+    <p class="privacy-note"><strong>Data stays private.</strong> Real CSV checks run offline in local RAM, never uploaded to this website, cloud databases or external AI APIs. Start with a quick message describing your two file formats; agree on secure file sharing and retention before sending sensitive files.</p>
+  </section>
+  <section class="audit" id="audit" aria-labelledby="audit-heading">
+    <div class="audit-heading">
+      <p class="kicker">DONE-FOR-YOU / FIXED-SCOPE AUDIT</p>
+      <h2 id="audit-heading">Want this run on your real files?</h2>
+      <p>Skip spreadsheet cleanup and Python setup. Start with a one-time sample audit, or book a 5-day custom setup built around your exact formats.</p>
+    </div>
+    <div class="pricing-grid">
+      <article class="plan"><p class="kicker">01 / STARTER</p><h3>Starter Sample Audit</h3><p class="price">₹1,499 <span>one-time</span></p><p class="small">International $39</p><p>One historical month across two comparable CSVs (up to 5,000 rows per file). Target: 48–72 hours, with an exception sheet pointing to exact source line numbers.</p></article>
+      <article class="plan plan-featured"><p class="kicker">02 / 5-DAY SETUP</p><h3>5-Day Audit &amp; Reusable Setup</h3><p class="price">From ₹4,999 <span>one-time</span></p><p class="small">International $149–$299</p><p>Full historical audit (up to 50,000 rows per file and 10 MiB per file), custom column and ID normalization and a reusable local runner you keep. ₹4,999 for comparable 1:1 invoice or branch CSVs.</p><p>₹7,999–₹9,999 for custom multi-line Shopify, Razorpay or marketplace formats, quoted after sample review.</p></article>
+    </div>
+    <div class="audit-action">
+      <a class="primary-link" href="mailto:msrinath9700@gmail.com?subject=Export%20Replay%20audit%20enquiry&amp;body=Hi%20Srinath%2C%20I%27d%20like%20to%20discuss%20an%20Export%20Replay%20audit.%0A%0AReport%20types%3A%0AApproximate%20row%20count%3A%0A">Book a Sample Audit <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="small">Email enquiries: msrinath9700@gmail.com. Turnaround begins after scope and usable files are confirmed.</p>
+  </section>
+  <footer>
+    <p>Export Replay · Deterministic CSV checks</p>
+    <div><a class="jump" href="https://github.com/srinath9121/export-replay#try-it-in-a-minute" target="_blank" rel="noopener noreferrer">Run it locally instead <span aria-hidden="true">↗</span></a> · <a href="https://github.com/srinath9121/export-replay" target="_blank" rel="noopener noreferrer">GitHub &amp; local setup ↗</a></div>
+  </footer>
+</main>
+</body>
+</html>
