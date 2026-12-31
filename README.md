@@ -69,6 +69,10 @@ Setup is ₹4,999 for comparable 1:1 invoice or branch CSVs. Custom multi-line S
 
 The experimental workbench is in this repository but **not deployed on the public demo**. It makes the comparison directly in the browser instead of uploading CSVs to the sample API.
 
+![Experimental Home screen: matching totals hide missing and duplicate orders](docs/architecture/home-preview.jpg)
+
+*Actual local test build, displaying fictional four-order data.*
+
 | Stage | Implementation |
 | --- | --- |
 | Select and map files | Two UTF-8 CSVs, explicit ID/date/INR amount selection and confirmation |
