@@ -1,11 +1,25 @@
-<header class="mast"><div class="wrap"><a class="brand" href="#home"><span class="brandmark" aria-hidden="true">▤</span>Export Replay</a><nav class="navbar" aria-label="Main"><button class="nav active" data-page="home">Home</button><button class="nav" data-page="workspace">Workspace</button></nav><span class="privacy"><span class="dot"></span> Local comparison · test build</span></div></header>
+<header class="mast"><div class="wrap"><a class="brand" href="#home"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/><path d="m14 16 2 2 4-5"/></svg></span>Export Replay</a><nav class="navbar" aria-label="Main"><button class="nav active" data-page="home">Home</button><button class="nav" data-page="workspace">Workspace</button></nav><span class="privacy"><span class="dot"></span> Local comparison · test build</span></div></header>
 <main class="wrap">
 <section id="home" class="page">
-<div class="page-head"><div><h1>Export Replay</h1><p>Verify two comparable order or invoice CSV reports.</p></div><span class="badge neutral">PRIVATE TEST BUILD</span></div>
-<div class="start-screen">
- <div class="start-main"><h2>Start a reconciliation</h2><p>Compare file IDs and amounts, check the exact rows, then download a review report.</p><button data-page="workspace">Choose two CSVs →</button><button class="secondary" id="home-example">Try sample files</button></div>
- <div class="start-side"><h3>Supported inputs</h3><dl><dt>Record key</dt><dd>One exact identifier per record</dd><dt>Amount</dt><dd>INR, up to 2 decimal places</dd><dt>Date</dt><dd>YYYY-MM-DD</dd><dt>Limit</dt><dd>5 MB &amp; 50,000 data rows per file</dd></dl></div>
-</div><p class="quiet">Files are processed in temporary browser memory. This experimental build is not a full GST, payout or accounting audit. No payments or persistent history.</p></section>
+<div class="intro-hero">
+  <div class="intro-copy">
+    <p class="kicker">DAILY SALES &amp; ORDER RECONCILIATION</p>
+    <h1>Same totals.<br>Different records.</h1>
+    <p class="intro-lead">Catch missing orders, duplicate IDs and changed amounts before you approve the report.</p>
+    <div class="intro-actions"><button data-page="workspace">Open comparison workspace →</button><span>No account needed for this local test build.</span></div>
+    <div class="intro-meta"><button id="home-example" class="link">Try the fictional sample →</button><span>Experimental browser-local workspace</span></div>
+  </div>
+  <div class="intro-proof" aria-label="Fictional four-order comparison">
+    <p class="kicker">FOUR ORDERS / TWO EXPORTS</p>
+    <h2>₹0.00 difference.<br>Two hidden errors.</h2>
+    <div class="intro-numbers"><div><span class="kicker">SOURCE TOTAL</span><strong>₹3,307.50</strong></div><div><span class="kicker">REVISED TOTAL</span><strong>₹3,307.50</strong></div></div>
+    <table class="intro-evidence"><thead><tr><th scope="col">Order</th><th scope="col">Finding</th><th scope="col">Difference</th></tr></thead><tbody><tr><td>4103</td><td class="intro-error"><span aria-hidden="true">●</span> Missing</td><td>−₹799</td></tr><tr><td>4102</td><td class="intro-error"><span aria-hidden="true">●</span> Duplicate</td><td>+₹799</td></tr></tbody></table>
+    <p class="intro-foot">A matching total cannot establish that a report is correct.</p>
+  </div>
+</div>
+<div class="intro-features"><div><strong>Trace each difference</strong><p>Inspect the exact source lines on both sides.</p></div><div><strong>Verify the logic</strong><p>View the SQL that generated the findings.</p></div><div><strong>Keep your data local</strong><p>CSV comparison runs in temporary browser memory.</p></div></div>
+<p class="intro-limits">Test with fictional or non-sensitive files. Supports comparable UTF-8 CSVs up to 5 MB and 50,000 rows per file. No billing, persistent history or complete GST/payout audit.</p>
+</section>
 <section class="page" id="workspace" hidden><div class="page-head"><div><h1>Reconciliation workspace</h1><p>Compare an original CSV against a revised report.</p></div><span class="badge neutral">PRIVATE TEST BUILD</span></div>
 <div id="setup" class="setup">
 <div class="stepbar" aria-label="Progress"><b>1 Choose files</b><span>2 Confirm columns</span><span>3 Review differences</span></div>
