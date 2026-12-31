@@ -1,0 +1,24 @@
+# Experimental browser-local ledger workbench
+
+An isolated, private-test implementation of the Home + Workspace workflow. It is deliberately outside the public Vercel output directory; this branch does **not** change the deployed application or the Python engine.
+
+## Try on your computer
+1. Open `index.html` in a modern Chromium browser, or from the repository root run `python -m http.server 8767 --directory experimental/workbench` and open `http://127.0.0.1:8767`. Use **synthetic or non-sensitive** files during testing.
+2. Click **Choose two CSVs** and use `fixtures/original.csv` and `fixtures/report.csv`, or select the built-in example.
+3. Confirm the ID, date, and amount columns and click Compare files. Expect 3 findings and a ₹0.01 total difference for the provided fixture (1 missing payment ID, 1 repeated ID, 1 changed amount).
+4. Search, sort and inspect the original row evidence. Review findings; Undo/Redo toggles review decisions without changing the result. Back to files retains the selected CSVs/mappings. If unchanged, Return to results preserves review decisions. A file/column edit invalidates the old result, requires confirmation, and clears review history. Undo/Redo mapping selections never automatically reconfirms.
+5. Download findings, including original/report filenames, source lines, integer-paise amounts, signed differences, review status. Import IDs as text in spreadsheet software to preserve leading zeros. CSV text fields that could be interpreted as formulas are prefixed with an apostrophe. The advanced SQL editor queries an isolated read-only database copy, with row and time caps. Its result cannot change the verified verdict.
+
+## Boundaries and known gaps
+
+UTF-8 CSV, 3–128 uniquely named columns, max 5,000,000 bytes and 50,000 rows per file. Confirmed identical meaning of ID/date/INR amount required. Nonnegative decimal INR amount (up to 12 whole digits and 2 fractional digits), valid ISO date. Invalid fields stop the check. Exact IDs and original physical line numbers retained; no implicit normalization. Repeated IDs flagged rather than merged; amount checks require unique IDs with matching dates. No Excel import, GST/payout semantics, multi-line aggregation, billing, AI, telemetry or history database. Do not treat matched totals or a reviewed finding as proof of a correct accounting return. The engine is in development and is not production-certified.
+
+File parsing/SQLite run in a time-bounded Blob Web Worker; sql.js 1.13.0 is bundled for offline use with its original license. No remote assets; CSP blocks network connections. Session data is held in memory and cleared on restart/reload (not a guarantee of memory zeroization). Test with synthetic data until security and privacy verification is complete.
+
+## Build and checks
+- `python experimental/workbench/build.py` — generate standalone HTML from checked-in sources and vendor files.
+- `node experimental/workbench/test-engine.cjs` — 26 assertions including broken vs clean, exact one-paisa delta, date mismatch, malformed CSV, leading zeros, oversized and invalid UTF-8 input, read-only SQL, 10,000 rows and high-amount precision.
+- `python -m unittest discover -v` — existing Python test suite.
+- Desktop browser verification: sample comparison, search, sort, mapping, review/reopen, undo/redo, back with unchanged state, stale-result invalidation, report download, read-only SQL, reset.
+- 390px framed viewport / 375px content test: real synthetic fixture file selection, mapping, comparison and review succeeded without document overflow. Download initiation observed in frame, saved file not confirmed there; verify on a physical phone.
+- Before public deployment: full Python/browser parity, accessibility and security review, low-end/mobile benchmarks, native mobile file and download verification, real-user validation. Set per-route HTTP CSP instead of relaxing the existing global policy.
