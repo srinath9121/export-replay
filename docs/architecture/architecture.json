@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Export Replay | Runtime architecture",
+    "locale": "en",
+    "output": "architecture.html",
+    "quality_profile": "standard"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "icon": "globe",
+      "label": "Public sample demo",
+      "sublabel": "Vercel static site",
+      "row": 0,
+      "col": 0,
+      "detail": "vercel-demo/public; vercel.json configures the deployed output directory."
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "server",
+      "label": "Sample API",
+      "sublabel": "Fictional fixtures only",
+      "row": 0,
+      "col": 1,
+      "detail": "api/demo.py: run_sample and handler serve predefined cases, not customer uploads."
+    },
+    {
+      "id": "py",
+      "type": "backend",
+      "icon": "terminal",
+      "label": "Python verification core",
+      "sublabel": "Shared sample/local checks",
+      "row": 0,
+      "col": 2,
+      "detail": "export_replay_app.py: read_orders, compare_files, compare_order_amounts. Called by sample API and local HTTP server; private CSV checks run locally."
+    },
+    {
+      "id": "pysql",
+      "type": "database",
+      "icon": "database",
+      "label": "SQLite in RAM",
+      "sublabel": "Exact ID and paise checks",
+      "row": 0,
+      "col": 3,
+      "detail": "export_replay_app.py: compare_files uses temporary in-memory tables; SQL EXCEPT and GROUP BY."
+    },
+    {
+      "id": "files",
+      "type": "external",
+      "icon": "doc",
+      "label": "Two local CSV files",
+      "sublabel": "Original and report",
+      "row": 1,
+      "col": 0,
+      "detail": "experimental/workbench/src/ui.js: setFile reads the user-selected local files."
+    },
+    {
+      "id": "map",
+      "type": "frontend",
+      "icon": "filter",
+      "label": "Workspace mapping",
+      "sublabel": "Explicit confirmation",
+      "row": 1,
+      "col": 1,
+      "detail": "experimental/workbench/src/ui.js: mappingValid, updateRun, invalidateResult, restoreMapping; edited inputs invalidate previous verdict."
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Browser worker",
+      "sublabel": "Validate / compare",
+      "row": 1,
+      "col": 2,
+      "detail": "experimental/workbench/src/engine-extension.js: mappedRows and onmessage; src/engine.js: compare."
+    },
+    {
+      "id": "wasm",
+      "type": "database",
+      "icon": "database",
+      "label": "SQLite WASM in RAM",
+      "sublabel": "sql.js 1.13.0",
+      "row": 1,
+      "col": 3,
+      "detail": "experimental/workbench/vendor and src/engine.js; integer paise, exact IDs and source rows."
+    },
+    {
+      "id": "review",
+      "type": "frontend",
+      "icon": "search",
+      "label": "Comparison and review",
+      "sublabel": "Evidence / undo / redo",
+      "row": 2,
+      "col": 2,
+      "detail": "experimental/workbench/src/ui.js: initResults, renderComparison, renderReview, renderEvidence."
+    },
+    {
+      "id": "query",
+      "type": "backend",
+      "icon": "terminal",
+      "label": "Read-only SQL",
+      "sublabel": "Isolated database copy",
+      "row": 2,
+      "col": 3,
+      "detail": "experimental/workbench/src/engine.js: inspectSQL; scratch results cannot alter the verified verdict."
+    },
+    {
+      "id": "export",
+      "type": "external",
+      "icon": "download",
+      "label": "Evidence CSV",
+      "sublabel": "User-controlled download",
+      "row": 2,
+      "col": 1,
+      "detail": "experimental/workbench/src/ui.js: download and csvCell protect text cells from formula interpretation."
+    }
+  ],
+  "connections": [
+    {
+      "id": "sample",
+      "from": "web",
+      "to": "api",
+      "label": "Preset name"
+    },
+    {
+      "id": "reuse",
+      "from": "api",
+      "to": "py",
+      "label": "Sample checks"
+    },
+    {
+      "id": "local",
+      "from": "py",
+      "to": "pysql",
+      "label": "Temporary tables"
+    },
+    {
+      "id": "select",
+      "from": "files",
+      "to": "map",
+      "label": "Local file bytes"
+    },
+    {
+      "id": "confirmed",
+      "from": "map",
+      "to": "worker",
+      "label": "Confirmed mapping",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sql",
+      "from": "worker",
+      "to": "wasm",
+      "label": "Exact set checks"
+    },
+    {
+      "id": "findings",
+      "from": "worker",
+      "to": "review",
+      "label": "Verified findings"
+    },
+    {
+      "id": "scratch",
+      "from": "wasm",
+      "to": "query",
+      "label": "Snapshot"
+    },
+    {
+      "id": "download",
+      "from": "review",
+      "to": "export",
+      "label": "Export evidence"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Experimental browser-local workspace (not deployed)",
+      "wraps": [
+        "map",
+        "worker",
+        "wasm",
+        "review",
+        "query"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Privacy boundary",
+      "items": [
+        "Workbench input stays in the browser tab.",
+        "No AI, billing, history database or network uploads.",
+        "Python local server also runs the shared verification core without a remote API."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Verification boundary",
+      "items": [
+        "Review choices do not change the computed verdict.",
+        "Changing files or columns invalidates previous results."
+      ]
+    }
+  ]
+}
