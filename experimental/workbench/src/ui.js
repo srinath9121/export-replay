@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
 const money=n=>n===null||n===undefined?'—':(n<0n?'−':'')+'₹'+(n<0n?-n:n).toString().padStart(3,'0').slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+(n<0n?-n:n).toString().padStart(3,'0').slice(-2);
 const total=rs=>rs.reduce((a,r)=>a+r.paise,0n), abs=x=>x<0n?-x:x;
-const roles=['original','report'], fields=['id','date','amount','scope'], aliases={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
+const roles=['original','report'], fields=['id','date','amount','scope'];
 const MAX_BYTES=5_000_000,PAGE=40;
 let input={original:null,report:null}, metadata={original:null,report:null}, versions={original:0,report:0}, working=false, session=null, records=[], findings=[], reviewed=new Set(), selection=null, pageIndex=0,reviewIndex=0,evidenceIndex=0, queryEpoch=0;
 let workerSource=$('worker-source').textContent;
@@ -34,7 +34,7 @@ function updateMap(){
  for(const role of roles)$(role+'-basis').replaceChildren(new Option('Choose meaning',''),...Object.entries(AMOUNT_BASES).map(([value,label])=>new Option(label,value)));
  updateRun();if($('mapping').hidden)return;
  for(const role of roles){const headers=metadata[role].header;
-  for(const f of fields){const sel=$(role+'-'+f);sel.replaceChildren(new Option(f==='scope'?'No scope (single ID)':'Choose column.',''));headers.forEach(h=>sel.add(new Option(h,h)));const candidates=headers.filter(h=>(aliases[f]||[]).includes(h.trim().toLowerCase()));if(candidates.length===1)sel.value=candidates[0]}
+  for(const f of fields){const sel=$(role+'-'+f);sel.replaceChildren(new Option(f==='scope'?'No scope (single ID)':'Choose column.',''));headers.forEach(h=>sel.add(new Option(h,h)));const candidate=suggestedColumn(headers,f);if(candidate)sel.value=candidate}
  }
  mappingCurrent=snapshotMapping();updateMappingHistory();updateRun();
 }
@@ -100,35 +100,54 @@ $('map-redo').onclick=()=>{if(!mappingFuture.length||working)return;mappingPast.
 $('edit-files').onclick=()=>{if(!session)return;queryEpoch++;$('results').hidden=true;$('setup').hidden=false;$('return-results').hidden=false;$('busy').textContent='Files and mappings kept. Changing either clears the old results and review decisions.';updateRun();window.scrollTo(0,0)};
 $('return-results').onclick=()=>{if(!session)return;$('setup').hidden=true;$('results').hidden=false;$('return-results').hidden=true;$('busy').textContent='';window.scrollTo(0,0)};
 
+function showFilePreview(role){const d=$(role+'-preview-details');d.hidden=false;d.open=!matchMedia('(max-width:820px)').matches;}
+function showXlsxPreview(role,file,layout,result){
+ metadata[role]={...result,layout};
+ $(role+'-sheet').value=layout.sheet;$(role+'-header-row').value=String(layout.headerRow);
+ $(role+'-meta').textContent=file.name+' · '+layout.sheet+' · '+result.count.toLocaleString()+' rows · Header row '+layout.headerRow+(layout.headerRow>1?' ('+(layout.headerRow-1)+' earlier rows excluded)':'');
+ table($(role+'-preview'),['Row',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);
+ $(role+'-workbook').open=false;updateMap();
+}
+function showDiscovery(role,file,result){
+ const sheet=$(role+'-sheet');sheet.replaceChildren(new Option('Choose a worksheet',''));
+ for(const item of result.sheets){const option=new Option(item.name+(item.hidden?' (hidden)':''),item.name);option.disabled=item.hidden;sheet.add(option)}
+ sheet.value=result.sheet||'';$(role+'-header-row').value='1';$(role+'-workbook').hidden=false;
+ if(result.preview){showXlsxPreview(role,file,result.layout,result.preview);return;}
+ $(role+'-workbook').open=true;$(role+'-meta').textContent=file.name+' · '+result.reason;
+}
 async function setFile(role,file,sample=false){
-  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();error();updateMap();
+  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-preview-details').hidden=true;$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();error();updateMap();
   if(!file){$(role+'-meta').textContent='No file selected.';return}
   $(role+'-meta').textContent=file.name+' · reading locally…';
   if(file.size>MAX_BYTES){$(role+'-meta').textContent='File exceeds 5 MB. This draft does not accept larger files.';input[role]=null;error('Choose a file up to 5,000,000 bytes.');return;}
   try {
    if(/\.xlsx$/i.test(file.name)){
-    const {result}=await job({type:'xlsx-list',file,role});
+    const {result}=await job({type:'xlsx-discover',file,role});
     if(v!==versions[role])return;
-    const sheet=$(role+'-sheet');sheet.replaceChildren(new Option('Choose a worksheet',''));
-    for(const item of result){const option=new Option(item.name+(item.hidden?' (hidden)':''),item.name);option.disabled=item.hidden;sheet.add(option)}
-    $(role+'-header-row').value='1';$(role+'-workbook').hidden=false;
-    $(role+'-meta').textContent=file.name+' · choose worksheet and header row';
+    showDiscovery(role,file,result);
     return;
    }
    if(!/\.csv$/i.test(file.name))throw Error('Choose a .csv or .xlsx file.');
    const {result}=await job({type:'inspect',file,role});
    if(v!==versions[role])return;
    metadata[role]={...result,layout:{format:'csv'}};$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
-   table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
+   table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);updateMap();
   }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · unable to read';error(e.message);updateRun()}
 }
 for(const role of roles){
  $(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
  function invalidateWorksheet(){
-  ++versions[role];metadata[role]=null;$(role+'-preview').replaceChildren();invalidateResult();error();updateMap();
+  ++versions[role];metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-preview-details').hidden=true;invalidateResult();error();updateMap();
   if(input[role])$(role+'-meta').textContent=input[role].name+' · preview the selected worksheet';
  }
- for(const field of ['sheet','header-row'])$(role+'-'+field).addEventListener('input',invalidateWorksheet);
+ $(role+'-header-row').addEventListener('input',invalidateWorksheet);
+ $(role+'-sheet').addEventListener('change',async()=>{
+  invalidateWorksheet();const v=versions[role],file=input[role],sheet=$(role+'-sheet').value;
+  if(!file||!sheet)return;
+  $(role+'-meta').textContent=file.name+' · finding header…';
+  try{const {result}=await job({type:'xlsx-discover',file,role,sheet});if(v===versions[role])showDiscovery(role,file,result)}
+  catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · unable to read worksheet';error(e.message);updateRun()}}
+ });
  $(role+'-sheet-preview').onclick=async()=>{
   if(working||!input[role])return;
   invalidateWorksheet();const v=versions[role],file=input[role],sheet=$(role+'-sheet').value,headerRow=Number($(role+'-header-row').value);
@@ -138,9 +157,7 @@ for(const role of roles){
   try{
    const {result}=await job({type:'inspect',file,role,layout});
    if(v!==versions[role])return;
-   metadata[role]={...result,layout};
-   $(role+'-meta').textContent=file.name+' · '+sheet+' · '+result.count.toLocaleString()+' rows';
-   table($(role+'-preview'),['Row',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
+   showXlsxPreview(role,file,layout,result);
   }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · worksheet not ready';error(e.message);updateRun()}}
  };
 }
@@ -148,7 +165,7 @@ const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00
 sampleReport='reference,date,amount\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4102,2026-12-08,799.00\n4104,2026-12-08,459.50\n';
 const invoiceSource="supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,1042,2026-12-08,1000.00\nSUP-B,1042,2026-12-08,500.00\nSUP-C,0007,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\n",
 invoiceReport="vendor_id,reference,date,amount\nSUP-B,1042,2026-12-08,500.01\nSUP-A,1042,2026-12-08,1000.00\nSUP-D,1043,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\nSUP-F,NEW,2026-12-08,0.00\n";
-function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
+function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();$(role+'-preview-details').hidden=true;for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
 async function useSample(invoice=false){
  if(working)return;
  page('workspace');reset();

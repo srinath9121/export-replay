@@ -4,6 +4,12 @@ const RECIPE_LIMIT=65536;
 const AMOUNT_BASES=Object.freeze({gross:'Gross total (including tax)',net:'Net total (excluding tax)',untaxed:'Total (no tax applies)'});
 const RECIPE_ROLES=['original','report'];
 const RECIPE_FIELDS=['id','scope','date','amount','basis'];
+// Exact aliases are suggestions only; confirmation is still mandatory.
+const COLUMN_ALIASES={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
+function suggestedColumn(headers,field){
+ const candidates=headers.filter(h=>(COLUMN_ALIASES[field]||[]).includes(h.trim().toLowerCase()));
+ return candidates.length===1?candidates[0]:'';
+}
 function requireComparableBasis(original,report){
  if(typeof original!=='string'||original!==report||!Object.hasOwn(AMOUNT_BASES,original))throw Error('Choose the same amount basis for both files. Do not compare gross with net or unknown amounts.');
 }

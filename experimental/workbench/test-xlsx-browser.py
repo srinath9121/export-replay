@@ -12,10 +12,11 @@ HTML=ROOT.parents[1]/'vercel-demo/public/workbench-preview.html'
 config=json.loads((ROOT.parents[1]/'vercel.json').read_text())
 policy={x['key']:x['value'] for x in config['headers'][1]['headers']}
 url='http://127.0.0.1:8767/workbench-preview.html'
-def workbook(amount,formula=False):
+def workbook(amount,formula=False,multiple=True):
     w=Workbook();s=w.active;s.title='Invoices';s.append(['Monthly sales']);s.append(['supplier_id','invoice_id','invoice_date','invoice_amount'])
     s.append(['SUP-A','0007','2026-12-08',118]);s.append(['SUP-B','0007','2026-12-08', '=1+1' if formula else amount])
-    w.create_sheet('Other').append(['Not selected']);b=io.BytesIO();w.save(b);return b.getvalue()
+    if multiple:w.create_sheet('Other').append(['Not selected'])
+    b=io.BytesIO();w.save(b);return b.getvalue()
 def payload(name,data):return {'name':name,'mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','buffer':data}
 def exercise(browser,width):
     page=browser.new_page(viewport={'width':width,'height':844},has_touch=width<820,is_mobile=width<820)
@@ -28,10 +29,20 @@ def exercise(browser,width):
     def choose(role,data):
         loc('#'+role+'-file').set_input_files(payload(role+'.xlsx',data))
         expect(loc('#'+role+'-workbook')).to_be_visible()
-        loc('#'+role+'-sheet').select_option('Invoices');loc('#'+role+'-header-row').fill('2')
-        loc('#'+role+'-sheet-preview').click()
+        loc('#'+role+'-sheet').select_option('Invoices')
         expect(loc('#'+role+'-preview')).to_contain_text('SUP-B')
-    choose('original',workbook(500.01));choose('report',workbook(500.02));expect(loc('#mapping')).to_be_visible()
+    # On ordinary workbooks, no sheet selection or preview clicks are required.
+    for role,amount in [('original',500.01),('report',500.02)]:
+        loc('#'+role+'-file').set_input_files(payload(role+'.xlsx',workbook(amount,multiple=False)))
+    expect(loc('#mapping')).to_be_visible()
+    for role in ['original','report']:
+        expect(loc('#'+role+'-meta')).to_contain_text('2 rows')
+        expect(loc('#'+role+'-meta')).to_contain_text('Header row 2 (1 earlier rows excluded)')
+        expect(loc('#'+role+'-sheet-preview')).to_be_hidden()
+        expect(loc('#'+role+'-preview')).to_contain_text('SUP-B')
+    expect(loc('#run')).to_be_disabled()
+    # Re-select a multi-sheet file: choose one worksheet, but do not click preview.
+    choose('original',workbook(500.01));expect(loc('#mapping')).to_be_visible()
     for role in ['original','report']:
         loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
     loc('#confirm-map').check();expect(loc('#run')).to_be_enabled()

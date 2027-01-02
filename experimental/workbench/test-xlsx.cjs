@@ -5,7 +5,7 @@ const XLSX=require(path.join(vendor,'xlsx-0.20.3-mini.min.js'));
 const init=require(path.join(vendor,'sql-wasm.js'));
 const wasm=vm.runInNewContext(fs.readFileSync(path.join(vendor,'sql-wasm-bytes.js'),'utf8')+'\nsqliteWasmBytes',{Uint8Array,atob});
 const code=['recipe.js','engine.js','xlsx-adapter.js','engine-extension.js'].map(f=>fs.readFileSync(path.join(src,f),'utf8').split('const sqliteReady=')[0]).join('\n');
-const e=vm.runInNewContext(code+'\n({readXlsx,xlsxSheets,xlsxPreview,mappedXlsxRows,mappedRows,compare,createRecipe,validateRecipe,checkXlsxArchive})',{XLSX,Blob,DecompressionStream,TextDecoder,Uint8Array,Uint32Array,DataView,Date,BigInt,Error,Array,Map,Set,Number});
+const e=vm.runInNewContext(code+'\n({readXlsx,xlsxSheets,xlsxPreview,discoverXlsx,mappedXlsxRows,mappedRows,compare,createRecipe,validateRecipe,checkXlsxArchive})',{XLSX,Blob,DecompressionStream,TextDecoder,Uint8Array,Uint32Array,DataView,Date,BigInt,Error,Array,Map,Set,Number});
 const layout={format:'xlsx',sheet:'Invoices',headerRow:2};
 const m={id:'invoice_id',date:'invoice_date',amount:'invoice_amount',scope:'supplier_id',basis:'gross'};
 const headers=['supplier_id','invoice_id','invoice_date','invoice_amount'];
@@ -35,6 +35,16 @@ function workbook(rows,modify=()=>{},compressed=true){
  const rows=[['SUP-A','0007','2026-12-08',118],['SUP-B','0007','2026-12-08',500.01]];
  const a=await e.readXlsx(workbook(rows)), b=await e.readXlsx(workbook([rows[0],['SUP-B','0007','2026-12-08',500.02]],()=>{},false));
  assert.deepEqual(Array.from(e.xlsxSheets(a),s=>s.name),['Invoices','Other']);
+ // A multi-sheet workbook requires an explicit choice; a single clean sheet does not.
+ assert.equal(e.discoverXlsx(a).preview,undefined);
+ const selected=e.discoverXlsx(a,'Invoices');assert.equal(selected.layout.headerRow,2);assert.equal(selected.preview.count,2);
+ function singleSheet(values){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(values),'Orders');return wb}
+ const clean=e.discoverXlsx(singleSheet([headers,...rows]));assert.equal(clean.layout.headerRow,1);assert.equal(clean.preview.count,2);
+ assert.equal(e.discoverXlsx(singleSheet([rows[0],headers,...rows])).preview,undefined);
+ assert.equal(e.discoverXlsx(singleSheet([['supplier','ref','when','sum'],...rows])).preview,undefined);
+ const ambiguousHeaders=e.discoverXlsx(singleSheet([['supplier_id','invoice_id','invoice_date','invoice_amount','amount'],['SUP-A','0007','2026-12-08',118,118]]));assert.equal(ambiguousHeaders.preview,undefined);
+ const hiddenOnly=singleSheet([headers,...rows]);hiddenOnly.Workbook={Sheets:[{Hidden:1}]};assert.equal(e.discoverXlsx(hiddenOnly).preview,undefined);
+
  assert.equal(e.xlsxPreview(a,layout).rows[0].line,3);
  const ar=e.mappedXlsxRows(a,layout,m,'Original'),br=e.mappedXlsxRows(b,layout,m,'Report');
  assert.equal(ar[0].id,JSON.stringify(['SUP-A','0007']));

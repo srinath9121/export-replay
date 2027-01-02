@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-XtTbjaL7+Rrw1NPg9V+umhp+KnV6IfAqEZa1k/Amo+0=' 'sha256-ygnXZwtZ2wx9xN0RryhcAuXVTv3Eg46k2qQHXBaKdbg='; worker-src blob:; style-src 'sha256-rpIXjH3UU6hCyk17YjVjLRt2qxnM6M2SEmHymasjygM='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none';"><title>Export Replay | Deterministic Data Auditing</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-f4qXZLj3kcZwr/LOUZeNqer3RnaeEA7FIqiaFt2da74=' 'sha256-kg4Qk47WLXiAurHmHtffiysw19aIS3LqZNCjXhXuXOo='; worker-src blob:; style-src 'sha256-uKwISSLYp2P6guGAd33f9Z9Ja/D+ocKNW32Eaxo0Mfg='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none';"><title>Export Replay | Deterministic Data Auditing</title><style>
 :root{--paper:#f6f3e9;--panel:#fffdf6;--ink:#192f2a;--sub:#59675b;--green:#215845;--green2:#e1e9dc;--line:#c7cabe;--soft:#e7e7db;--red:#944b35;--red-bg:#f6e6dd;--gold:#956b37;--mono:"Cascadia Mono",Consolas,monospace;font:14px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 *{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0}button,input,textarea,select{font:inherit}button,a,summary,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a66e37;outline-offset:3px}button{border:1px solid var(--green);border-radius:5px;background:var(--green);color:white;min-height:38px;padding:8px 13px;font-weight:650}button:hover{filter:brightness(.95)}button.secondary{background:transparent;color:var(--green);border-color:var(--line)}button:disabled{opacity:.5;cursor:not-allowed}a{color:var(--green);text-decoration:none}button.link{color:var(--green);background:none;border:0;padding:6px 0;min-height:0}button.link:hover{text-decoration:underline}svg{vertical-align:middle}.icon{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.wrap{width:min(1450px,calc(100% - 56px));margin:auto}.mast{position:sticky;top:0;z-index:20;height:69px;border-bottom:1px solid var(--line);background:var(--panel)}.mast .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:760;letter-spacing:-.7px;white-space:nowrap}.brandmark{width:30px;height:30px;border-radius:6px;background:var(--green);display:grid;place-items:center;color:#fffdf6}.brandmark svg{width:22px;height:22px}.navbar{display:flex;gap:23px;align-items:center}.nav{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--sub);font-weight:560;padding:21px 0;min-height:0}.nav.active{border-bottom:2px solid var(--green);color:var(--ink)}.privacy{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12px;white-space:nowrap}.dot{width:7px;height:7px;background:var(--green);display:inline-block;border-radius:50%}.kicker{font:11px/1.45 var(--mono);font-weight:600;letter-spacing:1.2px;color:var(--sub);text-transform:uppercase}.muted{color:var(--sub)}.small{font-size:12px}.mono{font-family:var(--mono)}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-1.25px}h1{font-size:clamp(38px,4.8vw,62px);line-height:1.02;margin:9px 0 12px}h2{margin:0 0 10px;font-size:26px;line-height:1.15}h3{margin:0;font-size:13px;font-weight:660}p{margin:0 0 10px}.page{padding:31px 0 35px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}.page-head h1{font-size:42px;margin:7px 0 6px}.page-head p{margin:0;color:var(--sub)}.badge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:3px;padding:4px 7px;font:11px var(--mono);white-space:nowrap}.badge.red{border-color:#ddb6a5;color:var(--red);background:var(--red-bg)}.badge.good{color:var(--green);background:var(--green2);border-color:#b7c8b4}.badge.neutral{color:var(--sub)}.workgrid{display:grid;grid-template-columns:262px minmax(0,1fr);gap:24px;margin-top:23px;align-items:start}.sidebar{border:1px solid var(--line);background:var(--panel);padding:17px;border-radius:7px}.side-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.step{border-top:1px solid var(--soft);padding-top:13px;margin-top:13px}.step-label{display:flex;align-items:center;gap:7px;margin-bottom:8px}.stepnum{background:var(--green2);color:var(--green);width:21px;height:21px;display:grid;place-items:center;font:10px var(--mono);border-radius:4px}.file{border:1px solid var(--line);border-radius:5px;padding:10px;margin-top:7px}.file-top{display:flex;gap:8px;align-items:center}.file-icon{width:29px;height:34px;background:#edefe4;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;color:var(--green)}.file b{font-size:12px;display:block}.file span{display:block;font-size:11px;color:var(--sub)}.file .role{font:10px var(--mono);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}.full{width:100%;margin-top:10px}select{width:100%;padding:8px;background:#fffdf6;border:1px solid var(--line);border-radius:4px;color:var(--ink);margin:4px 0 7px;font-size:12px}.checkline{display:flex;align-items:center;gap:7px;font-size:12px;margin:6px 0}.checkline input{accent-color:var(--green)}.notice{border-left:2px solid var(--green);padding:8px 0 8px 10px;color:var(--sub);font-size:11px;margin-top:14px}.content{min-width:0}.result-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}.result-head h2{font-size:25px;margin:0}.verdict{display:flex;align-items:center;gap:8px}.resultbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:7px;background:var(--panel);margin-bottom:18px}.metric{padding:14px 15px;border-right:1px solid var(--line);min-width:0}.metric:last-child{border:0}.metric .kicker{font-size:10px;letter-spacing:.5px}.metric strong{display:block;font:600 clamp(17px,2.2vw,25px)/1.35 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap;margin:5px 0}.metric .red{color:var(--red)}.metric p{font-size:11px;margin:0;color:var(--sub)}.resultbox{background:var(--panel);border:1px solid var(--line);border-radius:7px;min-width:0;overflow:hidden}.tabs{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--line);padding:0 14px;overflow:auto}.tab{border:0;border-bottom:2px solid transparent;color:var(--sub);background:none;border-radius:0;padding:14px 17px;white-space:nowrap;font-size:13px;font-weight:580}.tab.selected{border-bottom-color:var(--green);color:var(--green);font-weight:730}.panel{padding:16px;min-width:0}.panel-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 10px}.filters{display:flex;gap:5px;flex-wrap:wrap}.filter{background:transparent;color:var(--sub);border:1px solid var(--line);padding:5px 10px;min-height:29px;font-size:11px;border-radius:4px}.filter[aria-pressed="true"]{background:var(--green2);color:var(--green);border-color:#a8c0a6}.comparison{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:14px;align-items:start}.ledger{border:1px solid var(--line);border-radius:4px;overflow:auto}.ledger table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}.ledger th{font:10px/1.4 var(--mono);text-transform:uppercase;color:var(--sub);letter-spacing:.2px;background:#eeeee3;padding:11px 10px;border-bottom:1px solid var(--line)}.ledger td{padding:12px 10px;border-bottom:1px solid var(--soft)}.ledger tbody tr{cursor:pointer}.ledger tbody tr:hover,.ledger tbody tr.selected{background:#ebeee2}.ledger tbody tr.selected td:first-child{box-shadow:inset 3px 0 var(--green)}.ledger tbody tr.issue td{color:var(--red)}.ledger td:last-child,.ledger th:last-child{text-align:right}.idcell{font-family:var(--mono);font-weight:600}.ledger tfoot td{background:#eeeee3;border-bottom:0;font-weight:700}.rowbadge{display:inline-flex;gap:5px;align-items:center;font-size:11px}.rowbadge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.rowbadge.ok{color:var(--green)}.rowbadge.err{color:var(--red)}.details{border:1px solid var(--line);border-radius:5px;padding:13px;background:#f9f7ee;min-height:290px}.details h3{font-size:15px;margin:6px 0 9px}.detail-lines{display:grid;gap:7px;margin:13px 0}.line-block{padding-top:7px;border-top:1px solid var(--line)}.line-block p{margin:3px 0;font-size:12px}.line-block code{overflow-wrap:anywhere;white-space:normal;display:block;font:11px/1.5 var(--mono);color:var(--ink)}.line-block .absent{color:var(--red)}.detail-footer{border-top:1px solid var(--line);padding-top:8px;font-size:11px;color:var(--sub)}.foot{color:var(--sub);font-size:11px;margin:13px 0 0}.editor{display:grid;grid-template-columns:1fr 1fr;gap:15px}.code{background:#203833;color:#e8f0dc;border-radius:5px;padding:13px;font:12px/1.65 var(--mono);white-space:pre-wrap;overflow:auto;min-height:160px;margin:8px 0}.code .sqlkey{color:#b6d6a9}.sql-text{display:block;border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--paper);min-height:140px;width:100%;font:12px/1.6 var(--mono);resize:vertical}.evidence-table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}.evidence-table th,.evidence-table td{padding:13px 9px;border-bottom:1px solid var(--line)}.evidence-table th{font:10px var(--mono);text-transform:uppercase;color:var(--sub)}.home{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(25px,6vw,85px);align-items:center;padding:62px 0}.home p.lead{font-size:17px;color:var(--sub);max-width:52ch;margin:20px 0}.home-actions{display:flex;align-items:center;gap:16px}.home-proof{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:7px}.proofnums{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0}.proofnums>div{border-top:1px solid var(--line);padding-top:12px}.proofnums strong{font:25px Georgia,serif;display:block}.homepage-features{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);gap:30px;padding:25px 0}.homepage-features strong{font-size:15px;display:block;margin-bottom:7px}footer{margin-top:30px;border-top:1px solid var(--line);padding:15px 0;display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--sub)}[hidden]{display:none!important}
 @media(max-width:1150px){.comparison{grid-template-columns:1fr}.details{min-height:0}.detail-lines{grid-template-columns:1fr 1fr}.metric{padding:12px}.metric strong{font-size:20px}}@media(max-width:820px){.wrap{width:calc(100% - 30px)}.workgrid{grid-template-columns:1fr;gap:15px}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side-head,.notice{grid-column:1/-1;margin:0}.step{margin:0}.step:last-of-type{grid-column:1/-1}.page-head{align-items:start}.page-head h1{font-size:34px}.privacy{display:none}.mast .wrap{gap:10px}.navbar{gap:14px}.home{grid-template-columns:1fr;padding:32px 0;gap:25px}.homepage-features{grid-template-columns:1fr;gap:12px}.editor{grid-template-columns:1fr}.page{padding:22px 0}.page-head p{font-size:12px}.page-head .badge{font-size:10px}.resultbar{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line)}.panel-head{align-items:flex-start;flex-direction:column}.page-head .actions{display:none}.details h3{font-size:14px}.detail-lines{grid-template-columns:1fr 1fr}.privacy{display:none}.brand{font-size:16px}.tab{padding:13px 11px}.ledger td,.ledger th{padding:10px 8px}.sidebar .step{min-width:0}.file{padding:8px}.file b{overflow:hidden;text-overflow:ellipsis}.pane-row{overflow:auto}footer{flex-wrap:wrap}}@media(max-width:430px){.page-head{display:block}.page-head .badge{margin-top:8px}.result-head h2{font-size:21px}.panel{padding:10px}.details{padding:11px}.detail-lines{grid-template-columns:1fr}.metric strong{font-size:21px}.sidebar{padding:13px}.file-icon{display:none}.home-actions{flex-wrap:wrap}.brandmark{width:26px;height:26px}.result-head .badge{font-size:10px}}
@@ -100,6 +100,10 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 .recipe-controls{border-top:1px solid var(--line);padding-top:12px}.recipe-controls p,#recipe-status{margin:4px 0 0;overflow-wrap:anywhere}.recipe-controls button{min-height:38px}@media(max-width:820px){.recipe-controls button{min-height:44px}}
 
 .workbook-options{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px;border-top:1px solid var(--line)}.workbook-options[hidden]{display:none}.workbook-options label{font-size:12px;font-weight:600}.workbook-options select,.workbook-options input{min-height:38px;width:100%;min-width:0;border:1px solid var(--line);background:var(--panel);padding:6px}.workbook-options p{margin:0}@media(max-width:820px){.workbook-options select,.workbook-options input,.workbook-options button{min-height:44px}}
+
+.workbook-options{display:block}.workbook-options summary{cursor:pointer;color:var(--green);font-size:12px;font-weight:600;padding:4px 0}.workbook-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:8px}
+
+.file-preview-details summary{color:var(--green);font-size:12px;font-weight:600;cursor:pointer;padding:5px 0}.file-preview-details .ledger{margin-top:6px}
 </style></head><body><header class="mast"><div class="wrap"><a class="brand" href="#home"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/><path d="m14 16 2 2 4-5"/></svg></span>Export Replay</a><nav class="navbar" aria-label="Main"><button class="nav active" aria-current="page" data-page="home">Home</button><button class="nav" data-page="workspace">Workspace</button></nav><span class="privacy"><span class="dot"></span> Local comparison · test build</span></div></header>
 <main class="wrap">
 <section id="home" class="page">
@@ -125,21 +129,21 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 <section class="page" id="workspace" hidden><div class="page-head"><div><h1>Reconciliation workspace</h1><p>Compare an original CSV or Excel workbook against a revised report.</p></div><span class="badge neutral">PRIVATE TEST BUILD</span></div>
 <div id="setup" class="setup">
 <div class="stepbar" aria-label="Progress"><b>1 Choose files</b><span>2 Confirm columns</span><span>3 Review differences</span></div>
-<div class="tool-heading"><h2>Choose original and report</h2><div class="sample-actions" role="group" aria-label="Fictional sample files">
+<div class="tool-heading"><h2>Choose two files</h2><div class="sample-actions" role="group" aria-label="Fictional sample files">
 <button class="secondary" id="use-example"><svg class="sample-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3 3v12H5zM12 2.5v4h3M7.5 9.5h5M7.5 12.5h5"/></svg><span>Sales sample · 2 findings</span></button>
 <button class="secondary" id="use-invoice-example"><svg class="sample-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3 3v12H5zM12 2.5v4h3M7.5 9.5h5M7.5 12.5h5"/></svg><span>Invoice sample · 4 findings</span></button>
 </div></div>
 <div class="file-grid">
-<div class="input-pane"><label for="original-file"><b>Original file</b> <span class="muted">Trusted record list</span></label><input id="original-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p id="original-meta" class="small muted">No file selected.</p><div id="original-workbook" class="workbook-options" hidden><label for="original-sheet">Original worksheet</label><select id="original-sheet"></select><label for="original-header-row">Header row number</label><input id="original-header-row" type="number" min="1" max="1048576" value="1" inputmode="numeric"><button class="secondary" id="original-sheet-preview" type="button">Preview worksheet</button><p class="small muted">Only the chosen sheet and rows after its header will be compared.</p></div><div id="original-preview"></div></div>
-<div class="input-pane"><label for="report-file"><b>Report to check</b> <span class="muted">New or revised export</span></label><input id="report-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p id="report-meta" class="small muted">No file selected.</p><div id="report-workbook" class="workbook-options" hidden><label for="report-sheet">Report worksheet</label><select id="report-sheet"></select><label for="report-header-row">Header row number</label><input id="report-header-row" type="number" min="1" max="1048576" value="1" inputmode="numeric"><button class="secondary" id="report-sheet-preview" type="button">Preview worksheet</button><p class="small muted">Only the chosen sheet and rows after its header will be compared.</p></div><div id="report-preview"></div></div>
+<div class="input-pane"><label for="original-file"><b>Original file</b> <span class="muted">Trusted record list</span></label><input id="original-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p id="original-meta" class="small muted" aria-live="polite">No file selected.</p><details id="original-workbook" class="workbook-options" hidden><summary>Worksheet &amp; header settings</summary><div class="workbook-fields"><label for="original-sheet">Original worksheet</label><select id="original-sheet"></select><label for="original-header-row">Header row number</label><input id="original-header-row" type="number" min="1" max="1048576" value="1" inputmode="numeric"><button class="secondary" id="original-sheet-preview" type="button">Preview worksheet</button><p class="small muted">Only the chosen sheet and rows after its header will be compared.</p></div></details><details class="file-preview-details" id="original-preview-details" hidden><summary>View first rows</summary><div id="original-preview"></div></details></div>
+<div class="input-pane"><label for="report-file"><b>Report to check</b> <span class="muted">New or revised export</span></label><input id="report-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p id="report-meta" class="small muted" aria-live="polite">No file selected.</p><details id="report-workbook" class="workbook-options" hidden><summary>Worksheet &amp; header settings</summary><div class="workbook-fields"><label for="report-sheet">Report worksheet</label><select id="report-sheet"></select><label for="report-header-row">Header row number</label><input id="report-header-row" type="number" min="1" max="1048576" value="1" inputmode="numeric"><button class="secondary" id="report-sheet-preview" type="button">Preview worksheet</button><p class="small muted">Only the chosen sheet and rows after its header will be compared.</p></div></details><details class="file-preview-details" id="report-preview-details" hidden><summary>View first rows</summary><div id="report-preview"></div></details></div>
 </div>
-<div id="mapping" class="mapping" hidden><div class="tool-heading"><h3>Confirm which columns match</h3><div class="history-controls"><button class="secondary" id="map-undo" disabled>↶ Undo mapping</button><button class="secondary" id="map-redo" disabled>↷ Redo mapping</button></div></div><p class="small muted">We suggest exact header names only. Check the selected columns before running.</p><div class="map-table"><table><thead><tr><th>Matching field</th><th>Original file</th><th>Report file</th></tr></thead><tbody>
+<div id="mapping" class="mapping" hidden><div class="tool-heading"><h3>Confirm which columns match</h3><div class="history-controls"><button class="secondary" id="map-undo" disabled>↶ Undo mapping</button><button class="secondary" id="map-redo" disabled>↷ Redo mapping</button></div></div><p class="small muted">We detected the file layout and suggest columns using known names. Check the preview, record identity and amount meaning before running.</p><div class="map-table"><table><thead><tr><th>Matching field</th><th>Original file</th><th>Report file</th></tr></thead><tbody>
 <tr><th scope="row">Record ID</th><td><select id="original-id" aria-label="Original record ID"></select></td><td><select id="report-id" aria-label="Report record ID"></select></td></tr>
 <tr><th scope="row">Scope (optional)</th><td><select id="original-scope" aria-label="Original supplier or branch ID"></select></td><td><select id="report-scope" aria-label="Report supplier or branch ID"></select></td></tr>
 <tr><th scope="row">Date</th><td><select id="original-date" aria-label="Original date"></select></td><td><select id="report-date" aria-label="Report date"></select></td></tr>
 <tr><th scope="row">Amount (INR)</th><td><select id="original-amount" aria-label="Original amount"></select></td><td><select id="report-amount" aria-label="Report amount"></select></td></tr>
 <tr><th scope="row">Amount meaning</th><td><select id="original-basis" aria-label="Original amount meaning"></select></td><td><select id="report-basis" aria-label="Report amount meaning"></select></td></tr>
-</tbody></table></div><p class="small muted" id="basis-status" aria-live="polite">Choose the same total definition in both files.</p><label class="checkline"><input type="checkbox" id="confirm-map"> I checked both export settings. IDs, scope, dates and INR amounts have the same meaning (including taxes, discounts and fees) in both files.</label><p class="small muted">Exact IDs are preserved, including leading zeros. If different suppliers or branches reuse the same number, choose their ID as scope in both files. Matching then uses both fields. Repeated matching keys are flagged; amount checks require a unique key and matching date.</p>
+</tbody></table></div><p class="small muted" id="basis-status" aria-live="polite">Choose the same total definition in both files.</p><label class="checkline"><input type="checkbox" id="confirm-map"> I checked both previews and export settings. The selected worksheets and headers are correct, and IDs, scope, dates and INR amounts mean the same thing in both files (including taxes, discounts and fees).</label><p class="small muted">Exact IDs are preserved, including leading zeros. If different suppliers or branches reuse the same number, choose their ID as scope in both files. Matching then uses both fields. Repeated matching keys are flagged; amount checks require a unique key and matching date.</p>
 <div class="tool-heading recipe-controls"><div><strong>Reuse this setup next month</strong><p class="small muted">Recipes save only column names and matching rules. No transactions or file names. Review and confirm each new pair.</p></div><div class="history-controls"><button id="recipe-load" class="secondary" type="button">Load recipe</button><button id="recipe-save" class="secondary" type="button" disabled>Save recipe</button><input type="file" id="recipe-file" accept=".json,application/json" hidden></div></div><p id="recipe-status" class="small" role="status"></p></div>
 <p class="errorline" id="error" role="alert" hidden></p><div class="setup-actions"><button id="run" disabled>Compare files</button><button class="secondary" id="return-results" hidden>Return to results →</button><span class="muted small" id="busy" aria-live="polite"></span></div></div>
 <div id="results" hidden>
@@ -363,6 +367,12 @@ const RECIPE_LIMIT=65536;
 const AMOUNT_BASES=Object.freeze({gross:'Gross total (including tax)',net:'Net total (excluding tax)',untaxed:'Total (no tax applies)'});
 const RECIPE_ROLES=['original','report'];
 const RECIPE_FIELDS=['id','scope','date','amount','basis'];
+// Exact aliases are suggestions only; confirmation is still mandatory.
+const COLUMN_ALIASES={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
+function suggestedColumn(headers,field){
+ const candidates=headers.filter(h=>(COLUMN_ALIASES[field]||[]).includes(h.trim().toLowerCase()));
+ return candidates.length===1?candidates[0]:'';
+}
 function requireComparableBasis(original,report){
  if(typeof original!=='string'||original!==report||!Object.hasOwn(AMOUNT_BASES,original))throw Error('Choose the same amount basis for both files. Do not compare gross with net or unknown amounts.');
 }
@@ -708,6 +718,31 @@ function xlsxPreview(book,layout){
  for(let r=t.first;r<=Math.min(t.first+4,t.last);r++)rows.push({line:r+1,fields:t.header.map((_,c)=>{const x=t.get(r,c);return x?.f!==undefined||x?.F!==undefined?'[Formula]':x?.w??(blankCell(x)?'':String(x.v))})});
  return {header:t.header,count:t.count,rows};
 }
+// Suggest a layout only with a unique visible sheet and recognizable header.
+// Never search past a populated table row: doing so could discard actual records.
+function discoverXlsx(book,chosenSheet){
+ const sheets=xlsxSheets(book),visible=sheets.filter(s=>!s.hidden);
+ if(!visible.length)return {sheets,reason:'No visible worksheets. Unhide a sheet and save again.'};
+ if(!chosenSheet&&visible.length!==1)return {sheets,reason:'Choose the worksheet containing the records.'};
+ const name=chosenSheet||visible[0].name;
+ if(!visible.some(s=>s.name===name))return {sheets,reason:'Choose a visible worksheet.'};
+ const sheet=book.Sheets[name];
+ if(!sheet?.['!ref'])return {sheets,sheet:name,reason:'Worksheet has no data.'};
+ const range=XLSX.utils.decode_range(sheet['!ref']);
+ if(range.e.c>=128)return {sheets,sheet:name,reason:'Worksheet exceeds the column limit.'};
+ // A short blank/title-only preamble is allowed, and disclosed in the UI.
+ for(let row=range.s.r;row<=Math.min(range.e.r,19);row++){
+  const cells=Array.from({length:range.e.c-range.s.c+1},(_,i)=>sheet[XLSX.utils.encode_cell({r:row,c:range.s.c+i})]);
+  const populated=cells.filter(c=>!blankCell(c)||c?.f!==undefined||c?.F!==undefined);
+  if(!populated.length)continue;
+  if(populated.length===1&&populated[0].t==='s'&&populated[0].f===undefined&&populated[0].F===undefined)continue;
+  const header=cells.map(c=>c?.t==='s'&&c.f===undefined&&c.F===undefined?String(c.v):'');
+  if(header.some(h=>!h.trim())||new Set(header).size!==header.length||!['id','date','amount'].every(f=>suggestedColumn(header,f)))break;
+  const layout={format:'xlsx',sheet:name,headerRow:row+1};
+  try{return {sheets,sheet:name,layout,preview:xlsxPreview(book,layout)}}catch(e){return {sheets,sheet:name,reason:String(e.message||e)}}
+ }
+ return {sheets,sheet:name,reason:'Could not identify an unambiguous header. Choose its row and preview.'};
+}
 function mappedXlsxRows(book,layout,mapping,role){
  const t=xlsxTable(book,layout),names=['id','date','amount',...(mapping.scope?['scope']:[])],cols=names.map(k=>t.header.indexOf(mapping[k]));
  if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error(role+': confirm three distinct required columns and a separate optional scope.');
@@ -798,6 +833,9 @@ self.onmessage=async({data})=>{try{
  if(data.type==='xlsx-evidence'){
    const result=evidenceWorkbook(data.rows,data.summary);self.postMessage({ok:true,result},[result]);return;
  }
+ if(data.type==='xlsx-discover'){
+   const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:discoverXlsx(book,data.sheet)});return;
+ }
  if(data.type==='xlsx-list'){
    const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:xlsxSheets(book)});return;
  }
@@ -827,6 +865,12 @@ const RECIPE_LIMIT=65536;
 const AMOUNT_BASES=Object.freeze({gross:'Gross total (including tax)',net:'Net total (excluding tax)',untaxed:'Total (no tax applies)'});
 const RECIPE_ROLES=['original','report'];
 const RECIPE_FIELDS=['id','scope','date','amount','basis'];
+// Exact aliases are suggestions only; confirmation is still mandatory.
+const COLUMN_ALIASES={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
+function suggestedColumn(headers,field){
+ const candidates=headers.filter(h=>(COLUMN_ALIASES[field]||[]).includes(h.trim().toLowerCase()));
+ return candidates.length===1?candidates[0]:'';
+}
 function requireComparableBasis(original,report){
  if(typeof original!=='string'||original!==report||!Object.hasOwn(AMOUNT_BASES,original))throw Error('Choose the same amount basis for both files. Do not compare gross with net or unknown amounts.');
 }
@@ -863,7 +907,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
 const money=n=>n===null||n===undefined?'—':(n<0n?'−':'')+'₹'+(n<0n?-n:n).toString().padStart(3,'0').slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+(n<0n?-n:n).toString().padStart(3,'0').slice(-2);
 const total=rs=>rs.reduce((a,r)=>a+r.paise,0n), abs=x=>x<0n?-x:x;
-const roles=['original','report'], fields=['id','date','amount','scope'], aliases={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
+const roles=['original','report'], fields=['id','date','amount','scope'];
 const MAX_BYTES=5_000_000,PAGE=40;
 let input={original:null,report:null}, metadata={original:null,report:null}, versions={original:0,report:0}, working=false, session=null, records=[], findings=[], reviewed=new Set(), selection=null, pageIndex=0,reviewIndex=0,evidenceIndex=0, queryEpoch=0;
 let workerSource=$('worker-source').textContent;
@@ -894,7 +938,7 @@ function updateMap(){
  for(const role of roles)$(role+'-basis').replaceChildren(new Option('Choose meaning',''),...Object.entries(AMOUNT_BASES).map(([value,label])=>new Option(label,value)));
  updateRun();if($('mapping').hidden)return;
  for(const role of roles){const headers=metadata[role].header;
-  for(const f of fields){const sel=$(role+'-'+f);sel.replaceChildren(new Option(f==='scope'?'No scope (single ID)':'Choose column.',''));headers.forEach(h=>sel.add(new Option(h,h)));const candidates=headers.filter(h=>(aliases[f]||[]).includes(h.trim().toLowerCase()));if(candidates.length===1)sel.value=candidates[0]}
+  for(const f of fields){const sel=$(role+'-'+f);sel.replaceChildren(new Option(f==='scope'?'No scope (single ID)':'Choose column.',''));headers.forEach(h=>sel.add(new Option(h,h)));const candidate=suggestedColumn(headers,f);if(candidate)sel.value=candidate}
  }
  mappingCurrent=snapshotMapping();updateMappingHistory();updateRun();
 }
@@ -960,35 +1004,54 @@ $('map-redo').onclick=()=>{if(!mappingFuture.length||working)return;mappingPast.
 $('edit-files').onclick=()=>{if(!session)return;queryEpoch++;$('results').hidden=true;$('setup').hidden=false;$('return-results').hidden=false;$('busy').textContent='Files and mappings kept. Changing either clears the old results and review decisions.';updateRun();window.scrollTo(0,0)};
 $('return-results').onclick=()=>{if(!session)return;$('setup').hidden=true;$('results').hidden=false;$('return-results').hidden=true;$('busy').textContent='';window.scrollTo(0,0)};
 
+function showFilePreview(role){const d=$(role+'-preview-details');d.hidden=false;d.open=!matchMedia('(max-width:820px)').matches;}
+function showXlsxPreview(role,file,layout,result){
+ metadata[role]={...result,layout};
+ $(role+'-sheet').value=layout.sheet;$(role+'-header-row').value=String(layout.headerRow);
+ $(role+'-meta').textContent=file.name+' · '+layout.sheet+' · '+result.count.toLocaleString()+' rows · Header row '+layout.headerRow+(layout.headerRow>1?' ('+(layout.headerRow-1)+' earlier rows excluded)':'');
+ table($(role+'-preview'),['Row',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);
+ $(role+'-workbook').open=false;updateMap();
+}
+function showDiscovery(role,file,result){
+ const sheet=$(role+'-sheet');sheet.replaceChildren(new Option('Choose a worksheet',''));
+ for(const item of result.sheets){const option=new Option(item.name+(item.hidden?' (hidden)':''),item.name);option.disabled=item.hidden;sheet.add(option)}
+ sheet.value=result.sheet||'';$(role+'-header-row').value='1';$(role+'-workbook').hidden=false;
+ if(result.preview){showXlsxPreview(role,file,result.layout,result.preview);return;}
+ $(role+'-workbook').open=true;$(role+'-meta').textContent=file.name+' · '+result.reason;
+}
 async function setFile(role,file,sample=false){
-  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();error();updateMap();
+  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-preview-details').hidden=true;$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();error();updateMap();
   if(!file){$(role+'-meta').textContent='No file selected.';return}
   $(role+'-meta').textContent=file.name+' · reading locally…';
   if(file.size>MAX_BYTES){$(role+'-meta').textContent='File exceeds 5 MB. This draft does not accept larger files.';input[role]=null;error('Choose a file up to 5,000,000 bytes.');return;}
   try {
    if(/\.xlsx$/i.test(file.name)){
-    const {result}=await job({type:'xlsx-list',file,role});
+    const {result}=await job({type:'xlsx-discover',file,role});
     if(v!==versions[role])return;
-    const sheet=$(role+'-sheet');sheet.replaceChildren(new Option('Choose a worksheet',''));
-    for(const item of result){const option=new Option(item.name+(item.hidden?' (hidden)':''),item.name);option.disabled=item.hidden;sheet.add(option)}
-    $(role+'-header-row').value='1';$(role+'-workbook').hidden=false;
-    $(role+'-meta').textContent=file.name+' · choose worksheet and header row';
+    showDiscovery(role,file,result);
     return;
    }
    if(!/\.csv$/i.test(file.name))throw Error('Choose a .csv or .xlsx file.');
    const {result}=await job({type:'inspect',file,role});
    if(v!==versions[role])return;
    metadata[role]={...result,layout:{format:'csv'}};$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
-   table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
+   table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);updateMap();
   }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · unable to read';error(e.message);updateRun()}
 }
 for(const role of roles){
  $(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
  function invalidateWorksheet(){
-  ++versions[role];metadata[role]=null;$(role+'-preview').replaceChildren();invalidateResult();error();updateMap();
+  ++versions[role];metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-preview-details').hidden=true;invalidateResult();error();updateMap();
   if(input[role])$(role+'-meta').textContent=input[role].name+' · preview the selected worksheet';
  }
- for(const field of ['sheet','header-row'])$(role+'-'+field).addEventListener('input',invalidateWorksheet);
+ $(role+'-header-row').addEventListener('input',invalidateWorksheet);
+ $(role+'-sheet').addEventListener('change',async()=>{
+  invalidateWorksheet();const v=versions[role],file=input[role],sheet=$(role+'-sheet').value;
+  if(!file||!sheet)return;
+  $(role+'-meta').textContent=file.name+' · finding header…';
+  try{const {result}=await job({type:'xlsx-discover',file,role,sheet});if(v===versions[role])showDiscovery(role,file,result)}
+  catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · unable to read worksheet';error(e.message);updateRun()}}
+ });
  $(role+'-sheet-preview').onclick=async()=>{
   if(working||!input[role])return;
   invalidateWorksheet();const v=versions[role],file=input[role],sheet=$(role+'-sheet').value,headerRow=Number($(role+'-header-row').value);
@@ -998,9 +1061,7 @@ for(const role of roles){
   try{
    const {result}=await job({type:'inspect',file,role,layout});
    if(v!==versions[role])return;
-   metadata[role]={...result,layout};
-   $(role+'-meta').textContent=file.name+' · '+sheet+' · '+result.count.toLocaleString()+' rows';
-   table($(role+'-preview'),['Row',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
+   showXlsxPreview(role,file,layout,result);
   }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · worksheet not ready';error(e.message);updateRun()}}
  };
 }
@@ -1008,7 +1069,7 @@ const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00
 sampleReport='reference,date,amount\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4102,2026-12-08,799.00\n4104,2026-12-08,459.50\n';
 const invoiceSource="supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,1042,2026-12-08,1000.00\nSUP-B,1042,2026-12-08,500.00\nSUP-C,0007,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\n",
 invoiceReport="vendor_id,reference,date,amount\nSUP-B,1042,2026-12-08,500.01\nSUP-A,1042,2026-12-08,1000.00\nSUP-D,1043,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\nSUP-F,NEW,2026-12-08,0.00\n";
-function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
+function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();$(role+'-preview-details').hidden=true;for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
 async function useSample(invoice=false){
  if(working)return;
  page('workspace');reset();
