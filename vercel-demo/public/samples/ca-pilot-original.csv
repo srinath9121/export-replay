@@ -1,0 +1,6 @@
+supplier_id,invoice_id,invoice_date,invoice_amount
+SUP-A,1042,2026-12-08,1000.00
+SUP-B,1042,2026-12-08,500.00
+SUP-C,0007,2026-12-08,250.00
+SUP-D,1043,2026-12-08,250.00
+SUP-E,INV5,2026-12-08,99.99

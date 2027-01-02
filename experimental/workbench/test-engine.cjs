@@ -118,5 +118,20 @@ const map=(csv,mapping=m)=>e.mappedRows(toBytes(csv),mapping,'test');
  assert.equal(e.inspectSQL(SQL,x.database,'WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<101) SELECT x FROM n').values.length,100);
  assert.deepEqual(Buffer.from(x.database),before,'SQL editor must not mutate verified snapshot');
 
+ // The public synthetic CA pilot must keep its independently specified four findings.
+ const demo=path.resolve(__dirname,'../../vercel-demo/public/samples');
+ const aPilot=fs.readFileSync(path.join(demo,'ca-pilot-original.csv'),'utf8');
+ const bPilot=fs.readFileSync(path.join(demo,'ca-pilot-report.csv'),'utf8');
+ const pilot=e.compareMapped(SQL,toBytes(aPilot),toBytes(bPilot),{id:'invoice_id',scope:'supplier_id',date:'invoice_date',amount:'invoice_amount'},{id:'reference',scope:'vendor_id',date:'date',amount:'amount'}).result;
+ assert.equal(pilot.verdict,'FAIL');
+ assert.equal(pilot.findings.length,4);
+ assert.equal(pilot.totals.source.total,209999n);assert.equal(pilot.totals.report.total,210000n);
+ for(const [kind,id,sourceLines,reportLines] of [
+   ['Missing',['SUP-C','0007'],[4],[]],['Extra',['SUP-F','NEW'],[],[7]],['Duplicate',['SUP-D','1043'],[5],[4,5]],['Amount changed',['SUP-B','1042'],[3],[2]]
+ ]){
+   const found=pilot.findings.find(f=>f.kind===kind&&f.id===JSON.stringify(id));
+   assert.ok(found,kind);assert.deepEqual(Array.from(found.source,r=>r.line),sourceLines);assert.deepEqual(Array.from(found.report,r=>r.line),reportLines);
+ }
+
  console.log('All engine assertions passed. 10,000-row fixture fell through to FAIL with equal totals; '+Math.round(performance.now()-start)+'ms on cloud CPU (not user hardware).');
 })();
