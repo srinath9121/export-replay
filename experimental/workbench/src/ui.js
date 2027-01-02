@@ -50,28 +50,47 @@ $('map-redo').onclick=()=>{if(!mappingFuture.length||working)return;mappingPast.
 $('edit-files').onclick=()=>{if(!session)return;queryEpoch++;$('results').hidden=true;$('setup').hidden=false;$('return-results').hidden=false;$('busy').textContent='Files and mappings kept. Changing either clears the old results and review decisions.';updateRun();window.scrollTo(0,0)};
 $('return-results').onclick=()=>{if(!session)return;$('setup').hidden=true;$('results').hidden=false;$('return-results').hidden=true;$('busy').textContent='';window.scrollTo(0,0)};
 
-async function setFile(role,file){
-  invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();error();updateMap();
+async function setFile(role,file,sample=false){
+  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();error();updateMap();
   if(!file){$(role+'-meta').textContent='No file selected.';return}
   $(role+'-meta').textContent=file.name+' · reading locally…';
   if(file.size>MAX_BYTES){$(role+'-meta').textContent='File exceeds 5 MB. This draft does not accept larger files.';input[role]=null;error('Choose a file up to 5,000,000 bytes.');return;}
   try {
    const {result}=await job({type:'inspect',file,role});
    if(v!==versions[role])return;
-   metadata[role]=result;$(role+'-meta').textContent=file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
+   metadata[role]=result;$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
    table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
   }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · unable to read';error(e.message);updateRun()}
 }
 for(const role of roles)$(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
 const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4103,2026-12-08,799.00\n4104,2026-12-08,459.50\n',
 sampleReport='reference,date,amount\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4102,2026-12-08,799.00\n4104,2026-12-08,459.50\n';
+const invoiceSource="supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,1042,2026-12-08,1000.00\nSUP-B,1042,2026-12-08,500.00\nSUP-C,0007,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\n",
+invoiceReport="vendor_id,reference,date,amount\nSUP-B,1042,2026-12-08,500.01\nSUP-A,1042,2026-12-08,1000.00\nSUP-D,1043,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\nSUP-F,NEW,2026-12-08,0.00\n";
 function reset(){mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
-async function useSample(){if(working)return;page('workspace');reset();await Promise.all([setFile('original',new File([sampleSource],'sales_v1.csv',{type:'text/csv'})),setFile('report',new File([sampleReport],'sales_v2.csv',{type:'text/csv'}))])}
-$('home-example').onclick=useSample;$('use-example').onclick=useSample;$('restart').onclick=reset;
-$('run').addEventListener('click',async()=>{if($('run').disabled)return;error();working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)$(role+'-file').disabled=true;$('use-example').disabled=true;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=true;$('confirm-map').disabled=true;
+async function useSample(invoice=false){
+ if(working)return;
+ page('workspace');reset();
+ const loading=Promise.all([
+  setFile('original',new File([invoice?invoiceSource:sampleSource],invoice?'ca-pilot-original.csv':'sales_v1.csv',{type:'text/csv'}),true),
+  setFile('report',new File([invoice?invoiceReport:sampleReport],invoice?'ca-pilot-report.csv':'sales_v2.csv',{type:'text/csv'}),true)
+ ]);
+ const selectedVersions={...versions};
+ await loading;
+ // These two known fixtures need supplier scope; never infer it for client files.
+ // If the user changed an input while parsing, do not overwrite their mapping.
+ if(invoice&&roles.every(role=>versions[role]===selectedVersions[role]&&metadata[role])){
+  $('original-scope').value='supplier_id';$('report-scope').value='vendor_id';
+  mappingCurrent=snapshotMapping();updateMappingHistory();updateRun();
+  $('busy').textContent='Invoice sample: supplier scope keeps identical invoice numbers from different suppliers separate. Confirm the mapping to compare.';
+ }
+}
+$('home-example').onclick=()=>useSample();$('use-example').onclick=()=>useSample();
+$('home-invoice-example').onclick=()=>useSample(true);$('use-invoice-example').onclick=()=>useSample(true);$('restart').onclick=reset;
+$('run').addEventListener('click',async()=>{if($('run').disabled)return;error();working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)$(role+'-file').disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=true;$('confirm-map').disabled=true;
 try{
  const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report')},40000);initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0); 
-}catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)$(role+'-file').disabled=false;$('use-example').disabled=false;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=false;$('confirm-map').disabled=false;updateRun()}});
+}catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)$(role+'-file').disabled=false;$('use-example').disabled=false;$('use-invoice-example').disabled=false;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=false;$('confirm-map').disabled=false;updateRun()}});
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
 function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}
 function initResults(r){
