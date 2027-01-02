@@ -18,6 +18,7 @@ File parsing/SQLite run in a time-bounded Blob Web Worker; sql.js 1.13.0 is bund
 ## Build and checks
 - `python experimental/workbench/build.py` — generate standalone HTML from checked-in sources and vendor files.
 - `node experimental/workbench/test-engine.cjs` — 26 assertions including broken vs clean, exact one-paisa delta, date mismatch, malformed CSV, leading zeros, oversized and invalid UTF-8 input, read-only SQL, 10,000 rows and high-amount precision.
+- `node experimental/workbench/test-parity.cjs` - 34 shared CSV comparisons of findings, IDs, first six evidence lines per side, counts and integer-paise totals (Python parsing versus browser SQLite), including 50,000 rows and exact 5,000,000-byte inputs. Python permits ID-only mode and larger inputs, and marks invalid amounts as not checked; browser mapping rejects invalid dates, amounts and empty inputs. These intentional acceptance differences are outside parity.
 - `python -m unittest discover -v` — existing Python test suite.
 - Desktop browser verification: sample comparison, search, sort, mapping, review/reopen, undo/redo, back with unchanged state, stale-result invalidation, report download, read-only SQL, reset.
 - 390px framed viewport / 375px content test: real synthetic fixture file selection, mapping, comparison and review succeeded without document overflow. Download initiation observed in frame, saved file not confirmed there; verify on a physical phone.
