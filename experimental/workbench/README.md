@@ -1,6 +1,6 @@
 # Experimental browser-local ledger workbench
 
-An isolated, private-test implementation of the Home + Workspace workflow. It is deliberately outside the public Vercel output directory; this branch does **not** change the deployed application or the Python engine.
+A browser-local preview of the Home + Workspace workflow. The generated standalone HTML is also published as the Vercel workbench preview; it is not a production-certified audit service.
 
 ## Try on your computer
 1. Open `index.html` in a modern Chromium browser, or from the repository root run `python -m http.server 8767 --directory experimental/workbench` and open `http://127.0.0.1:8767`. Use **synthetic or non-sensitive** files during testing.
@@ -21,4 +21,4 @@ File parsing/SQLite run in a time-bounded Blob Web Worker; sql.js 1.13.0 is bund
 - `python -m unittest discover -v` — existing Python test suite.
 - Desktop browser verification: sample comparison, search, sort, mapping, review/reopen, undo/redo, back with unchanged state, stale-result invalidation, report download, read-only SQL, reset.
 - 390px framed viewport / 375px content test: real synthetic fixture file selection, mapping, comparison and review succeeded without document overflow. Download initiation observed in frame, saved file not confirmed there; verify on a physical phone.
-- Before public deployment: full Python/browser parity, accessibility and security review, low-end/mobile benchmarks, native mobile file and download verification, real-user validation. Set per-route HTTP CSP instead of relaxing the existing global policy.
+- Before production certification: broader real-format validation, accessibility and security review, low-end/mobile benchmarks, native mobile file and download verification, real-user validation. Set per-route HTTP CSP instead of relaxing the existing global policy.
