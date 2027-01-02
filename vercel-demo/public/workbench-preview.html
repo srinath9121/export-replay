@@ -103,11 +103,12 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 <div class="input-pane"><label for="original-file"><b>Original file</b> <span class="muted">Trusted record list</span></label><input id="original-file" type="file" accept=".csv,text/csv"><p id="original-meta" class="small muted">No file selected.</p><div id="original-preview"></div></div>
 <div class="input-pane"><label for="report-file"><b>Report to check</b> <span class="muted">New or revised export</span></label><input id="report-file" type="file" accept=".csv,text/csv"><p id="report-meta" class="small muted">No file selected.</p><div id="report-preview"></div></div>
 </div>
-<div id="mapping" class="mapping" hidden><div class="tool-heading"><h3>Confirm which columns match</h3><div class="history-controls"><button class="secondary" id="map-undo" disabled>↶ Undo mapping</button><button class="secondary" id="map-redo" disabled>↷ Redo mapping</button></div></div><p class="small muted">We suggest exact header names only. Check the selected columns before running.</p><div class="map-table"><table><thead><tr><th>Required field</th><th>Original file</th><th>Report file</th></tr></thead><tbody>
+<div id="mapping" class="mapping" hidden><div class="tool-heading"><h3>Confirm which columns match</h3><div class="history-controls"><button class="secondary" id="map-undo" disabled>↶ Undo mapping</button><button class="secondary" id="map-redo" disabled>↷ Redo mapping</button></div></div><p class="small muted">We suggest exact header names only. Check the selected columns before running.</p><div class="map-table"><table><thead><tr><th>Matching field</th><th>Original file</th><th>Report file</th></tr></thead><tbody>
 <tr><th scope="row">Record ID</th><td><select id="original-id" aria-label="Original record ID"></select></td><td><select id="report-id" aria-label="Report record ID"></select></td></tr>
+<tr><th scope="row">Scope (optional)</th><td><select id="original-scope" aria-label="Original supplier or branch ID"></select></td><td><select id="report-scope" aria-label="Report supplier or branch ID"></select></td></tr>
 <tr><th scope="row">Date</th><td><select id="original-date" aria-label="Original date"></select></td><td><select id="report-date" aria-label="Report date"></select></td></tr>
 <tr><th scope="row">Amount (INR)</th><td><select id="original-amount" aria-label="Original amount"></select></td><td><select id="report-amount" aria-label="Report amount"></select></td></tr>
-</tbody></table></div><label class="checkline"><input type="checkbox" id="confirm-map"> I confirm that IDs, dates and INR amounts mean the same thing in both files.</label><p class="small muted">Exact IDs are preserved, including leading zeros. Duplicate IDs are flagged; amount comparison requires a unique ID and matching date.</p></div>
+</tbody></table></div><label class="checkline"><input type="checkbox" id="confirm-map"> I confirm that IDs, any selected scope, dates and INR amounts mean the same thing in both files.</label><p class="small muted">Exact IDs are preserved, including leading zeros. If different suppliers or branches reuse the same number, choose their ID as scope in both files. Matching then uses both fields. Repeated matching keys are flagged; amount checks require a unique key and matching date.</p></div>
 <p class="errorline" id="error" role="alert" hidden></p><div class="setup-actions"><button id="run" disabled>Compare files</button><button class="secondary" id="return-results" hidden>Return to results →</button><span class="muted small" id="busy" aria-live="polite"></span></div></div>
 <div id="results" hidden>
 <div class="progress-strip"><span>✓ Files selected</span><span>✓ Columns confirmed</span><b>3 Review differences</b></div>
@@ -120,7 +121,7 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 <div class="comparison"><div><div class="ledger"><table id="results-table"><thead><tr><th>Record ID</th><th>Original (₹)</th><th>Report (₹)</th><th>Finding</th><th>Difference (₹)</th></tr></thead><tbody id="result-rows"></tbody></table></div><div class="pagination"><span id="page-info" aria-live="polite"></span><button class="secondary" id="prev">Previous</button><button class="secondary" id="next">Next</button></div></div><aside class="details" id="record-detail" aria-live="polite"></aside></div><p class="foot">A matching total never proves that the records match. A reviewed finding is not a corrected record.</p></div>
 <div id="review-view" hidden><div class="table-toolbar"><div><h3>Review exceptions</h3><p id="review-progress" class="small muted" aria-live="polite"></p></div><div class="history-controls"><button class="secondary" id="review-undo" disabled>↶ Undo review</button><button class="secondary" id="review-redo" disabled>↷ Redo review</button></div><div class="table-controls"><input type="search" id="review-search" placeholder="Find record ID" aria-label="Find review record"><select id="review-filter" aria-label="Filter review status"><option value="open">Not reviewed</option><option value="all">All findings</option><option value="reviewed">Reviewed</option></select></div></div><div id="review-list"></div><div class="pagination"><span id="review-page-info"></span><button class="secondary" id="review-prev">Previous</button><button class="secondary" id="review-next">Next</button></div><p class="review-info"><b>Reviewed does not mean fixed.</b> Findings, calculations and input files remain unchanged. Review status disappears when you restart or close the tab.</p></div></section>
 <section class="panel" id="evidence" role="tabpanel" hidden><div class="table-toolbar"><div><h3>Evidence report</h3><p id="evidence-description" class="small muted"></p></div><button id="download-evidence">Download all findings ↓</button></div><div class="ledger"><table><thead><tr><th>ID</th><th>Finding</th><th>Original lines</th><th>Report lines</th><th>Review status</th></tr></thead><tbody id="evidence-rows"></tbody></table></div><div class="pagination"><span id="evidence-page-info"></span><button class="secondary" id="evidence-prev">Previous</button><button class="secondary" id="evidence-next">Next</button></div></section>
-<section id="sql" class="panel" role="tabpanel" hidden><h3>Inspect the comparison SQL</h3><p class="small muted">Queries run against a separate read-only local copy. Maximum 100 output rows; time limited. They do not change the verdict.</p><div class="editor"><div><label for="query-choice">Verified query</label><select id="query-choice"></select><pre class="code" id="verified-sql"></pre></div><div><label for="query">Editable SQL</label><textarea id="query" class="sql-text" aria-label="Editable SQL"></textarea><button id="run-query">Run local query</button><p id="query-status" class="small" aria-live="polite"></p></div></div><div id="query-result" class="ledger"></div></section></div><p id="download-status" class="small muted" role="status"></p><footer><span>Export Replay | Temporary local session</span><span id="status-footer"></span></footer></div></section></main>
+<section id="sql" class="panel" role="tabpanel" hidden><h3>Inspect the comparison SQL</h3><p class="small muted">Queries run against a separate read-only local copy. Maximum 100 output rows; time limited. They do not change the verdict. With scope selected, order_id is a JSON pair [scope, record ID]; use json_extract(order_id, '$[0]') for scope and '$[1]' for record ID.</p><div class="editor"><div><label for="query-choice">Verified query</label><select id="query-choice"></select><pre class="code" id="verified-sql"></pre></div><div><label for="query">Editable SQL</label><textarea id="query" class="sql-text" aria-label="Editable SQL"></textarea><button id="run-query">Run local query</button><p id="query-status" class="small" aria-live="polite"></p></div></div><div id="query-result" class="ledger"></div></section></div><p id="download-status" class="small muted" role="status"></p><footer><span>Export Replay | Temporary local session</span><span id="status-footer"></span></footer></div></section></main>
 <script id="worker-source" type="text/plain">
 // We are modularizing this manually because the current modularize setting in Emscripten has some issues:
 // https://github.com/kripken/emscripten/issues/5820
@@ -487,16 +488,30 @@ function csvRecords(buffer, role) {
 }
 function mappedRows(buffer, mapping, role) {
  const {header,records}=csvRecords(buffer,role);
- const cols=['id','date','amount'].map(k=>header.indexOf(mapping[k]));
- if(cols.some(i=>i<0)||new Set(cols).size!==3)throw Error(role+": confirm three distinct columns.");
+ const cols=['id','date','amount',...(mapping.scope?['scope']:[])].map(k=>header.indexOf(mapping[k]));
+ if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error(role+": confirm three distinct required columns and a separate optional scope.");
  return records.map(({fields,line})=>{
-  const id=fields[cols[0]], date=day(fields[cols[1]].trim()), amount=paise(fields[cols[2]].trim());
+  const rawId=fields[cols[0]], date=day(fields[cols[1]].trim()), amount=paise(fields[cols[2]].trim());
+  let id=rawId;
   if(!id.trim()||id.includes("\0")||Array.from(id).length>256)throw Error(role+": invalid ID on line "+line+".");
+  if(mapping.scope){
+   const scope=fields[cols[3]];
+   if(!scope.trim()||scope.includes("\0"))throw Error(role+": invalid scope on line "+line+".");
+   id=JSON.stringify([scope,rawId]);
+   if(Array.from(id).length>256)throw Error(role+": composite ID exceeds 256 characters on line "+line+".");
+  }
   // This draft deliberately rejects invalid rows rather than suggesting a false clean result.
   if(date===null)throw Error(role+": invalid YYYY-MM-DD date on line "+line+".");
   if(amount===null)throw Error(role+": unsupported INR amount on line "+line+". Use non-negative decimal amounts with at most 2 decimal places.");
   return {id,line,date,paise:amount};
  });
+}
+function compareMapped(SQL, sourceBuffer, reportBuffer, sourceMap, reportMap) {
+ const scoped=Boolean(sourceMap.scope);
+ if(scoped!==Boolean(reportMap.scope))throw Error('Choose a scope column in both files or neither.');
+ const source=mappedRows(sourceBuffer,sourceMap,'Original');
+ const report=mappedRows(reportBuffer,reportMap,'Report');
+ return {result:compare(SQL,source,report,true),source,report,scoped};
 }
 const sqliteReady=initSqlJs({wasmBinary:sqliteWasmBytes});
 self.onmessage=async({data})=>{try{
@@ -506,10 +521,8 @@ self.onmessage=async({data})=>{try{
  }
  const SQL=await sqliteReady;
  if(data.type==='compare'){
-   const source=mappedRows(await data.source.arrayBuffer(),data.sourceMap,'Original');
-   const report=mappedRows(await data.report.arrayBuffer(),data.reportMap,'Report');
-   const result=compare(SQL,source,report,true);
-   self.postMessage({ok:true,result,source,report},[result.database.buffer]);return;
+   const comparison=compareMapped(SQL,await data.source.arrayBuffer(),await data.report.arrayBuffer(),data.sourceMap,data.reportMap);
+   self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
  }
  if(data.type==='query'){self.postMessage({ok:true,result:inspectSQL(SQL,data.database,data.sql)});return;}
  throw Error("Unknown action.");
@@ -519,7 +532,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
 const money=n=>n===null||n===undefined?'—':(n<0n?'−':'')+'₹'+(n<0n?-n:n).toString().padStart(3,'0').slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+(n<0n?-n:n).toString().padStart(3,'0').slice(-2);
 const total=rs=>rs.reduce((a,r)=>a+r.paise,0n), abs=x=>x<0n?-x:x;
-const roles=['original','report'], fields=['id','date','amount'], aliases={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
+const roles=['original','report'], fields=['id','date','amount','scope'], aliases={id:['order_id','invoice_id','record_id','payment_id','order number','invoice number','id','reference'],date:['order_date','invoice_date','date','transaction_date','payment_date'],amount:['order_total_inr','amount_inr','invoice_amount','total_inr','amount','total','order_total']};
 const MAX_BYTES=5_000_000,PAGE=40;
 let input={original:null,report:null}, metadata={original:null,report:null}, versions={original:0,report:0}, working=false, session=null, records=[], findings=[], reviewed=new Set(), selection=null, pageIndex=0,reviewIndex=0,evidenceIndex=0, queryEpoch=0;
 let workerSource=$('worker-source').textContent;
@@ -547,12 +560,12 @@ function updateMap(){
  $('confirm-map').checked=false;updateRun();
  if($('mapping').hidden)return;
  for(const role of roles){const headers=metadata[role].header;
-  for(const f of fields){const sel=$(role+'-'+f);sel.replaceChildren(new Option('Choose column…',''));headers.forEach(h=>sel.add(new Option(h,h)));const candidates=headers.filter(h=>aliases[f].includes(h.trim().toLowerCase()));if(candidates.length===1)sel.value=candidates[0]}
+  for(const f of fields){const sel=$(role+'-'+f);sel.replaceChildren(new Option(f==='scope'?'No scope (single ID)':'Choose column.',''));headers.forEach(h=>sel.add(new Option(h,h)));const candidates=headers.filter(h=>(aliases[f]||[]).includes(h.trim().toLowerCase()));if(candidates.length===1)sel.value=candidates[0]}
  }
  mappingCurrent=snapshotMapping();updateMappingHistory();updateRun();
 }
 function getMap(role){return Object.fromEntries(fields.map(f=>[f,$(role+'-'+f).value]))}
-function mappingValid(){return roles.every(role=>{const vals=Object.values(getMap(role));return vals.every(Boolean)&&new Set(vals).size===3})}
+function mappingValid(){const a=getMap('original'),b=getMap('report');return Boolean(a.scope)===Boolean(b.scope)&&[a,b].every(m=>{const vals=[m.id,m.date,m.amount,...(m.scope?[m.scope]:[])];return vals.every(Boolean)&&new Set(vals).size===vals.length})}
 function updateRun(){$('run').disabled=working||!!session||!metadata.original||!metadata.report||!$('confirm-map').checked||!mappingValid()}
 function snapshotMapping(){return Object.fromEntries(roles.map(role=>[role,getMap(role)]))}
 function updateMappingHistory(){$('map-undo').disabled=working||!mappingPast.length;$('map-redo').disabled=working||!mappingFuture.length}
@@ -589,6 +602,7 @@ try{
  const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report')},40000);initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0); 
 }catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)$(role+'-file').disabled=false;$('use-example').disabled=false;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=false;$('confirm-map').disabled=false;updateRun()}});
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
+function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}
 function initResults(r){
  session=r;reviewed.clear();reviewPast=[];reviewFuture=[];updateReviewHistory();findings=r.result.findings.map((f,i)=>({...f,key:'f'+i}));
  const sm=group(r.source),rm=group(r.report),fm=new Map();for(const f of findings){if(!fm.has(f.id))fm.set(f.id,[]);fm.get(f.id).push(f)}
@@ -602,7 +616,7 @@ function initResults(r){
  $('source-total').textContent=money(totals.source.total);$('report-total').textContent=money(totals.report.total);$('delta-total').textContent=money(totals.source.total===null||totals.report.total===null?null:totals.report.total-totals.source.total);
  $('source-count').textContent=totals.source.count.toLocaleString()+' rows';$('report-count').textContent=totals.report.count.toLocaleString()+' rows';$('finding-count').textContent=findings.length.toLocaleString();$('finding-detail').textContent=Object.entries(counts).filter(([,v])=>v).map(([k,v])=>v+' '+k.toLowerCase()).join(' · ')||'All supported checks passed';
  $('status-footer').textContent=verdict+' · '+r.result.compared+' unique ID/date amount comparisons';$('file-preview').open=false;
- table($('source-mapped'),['Line','ID','Date','Amount'],r.source.slice(0,5).map(x=>[x.line,x.id,x.date,money(x.paise)]));table($('report-mapped'),['Line','ID','Date','Amount'],r.report.slice(0,5).map(x=>[x.line,x.id,x.date,money(x.paise)]));
+ table($('source-mapped'),['Line','ID','Date','Amount'],r.source.slice(0,5).map(x=>[x.line,displayIdentity(x.id),x.date,money(x.paise)]));table($('report-mapped'),['Line','ID','Date','Amount'],r.report.slice(0,5).map(x=>[x.line,displayIdentity(x.id),x.date,money(x.paise)]));
  $('search').value='';$('filter').value=findings.length?'findings':'all';$('sort').value='id';$('review-search').value='';$('review-filter').value='open';pageIndex=reviewIndex=evidenceIndex=0;selection=null;
  $('query-choice').replaceChildren();r.result.queries.forEach((q,i)=>$('query-choice').add(new Option(q.label,i)));chooseQuery();$('query-result').replaceChildren();$('query-status').textContent='';tab('comparison');renderComparison();renderEvidence();renderReview();
 }
@@ -612,15 +626,15 @@ function pager(items,index,ids){
 }
 function compareList(){
  let q=$('search').value.toLowerCase(),f=$('filter').value,sort=$('sort').value;
- return records.filter(x=>(!q||x.id.toLowerCase().includes(q))&&(f==='all'||(f==='matched'?!x.findings.length:!!x.findings.length))).sort((a,b)=>{
+ return records.filter(x=>(!q||displayIdentity(x.id).toLowerCase().includes(q))&&(f==='all'||(f==='matched'?!x.findings.length:!!x.findings.length))).sort((a,b)=>{
   let c=a.id.localeCompare(b.id,undefined,{numeric:false});if(sort==='id-desc')return -c;if(sort==='impact'){const A=abs(a.impact),B=abs(b.impact);return A===B?c:A>B?-1:1}return c;
  });
 }
-function renderComparison(){if(!session)return;let list;[list,pageIndex]=pager(compareList(),pageIndex,['page-info','prev','next']);let body=$('result-rows');body.replaceChildren();for(const r of list){const row=el('tr');row.tabIndex=0;row.dataset.id=r.id;row.classList.toggle('issue',r.findings.length>0);for(const [i,value] of [r.id,rowText(r.source),rowText(r.report),r.findings.map(f=>f.kind+(f.kind==='Duplicate'?' ('+f.role.toLowerCase()+')':'')).join('; ')||'No differences',money(r.impact)].entries()){let c=el('td',value,i===0?'idcell':undefined);if(i===0)c.dataset.id=r.id;row.append(c)}row.addEventListener('click',()=>chooseRecord(r));row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseRecord(r)}});body.append(row)}
+function renderComparison(){if(!session)return;let list;[list,pageIndex]=pager(compareList(),pageIndex,['page-info','prev','next']);let body=$('result-rows');body.replaceChildren();for(const r of list){const row=el('tr');row.tabIndex=0;row.dataset.id=r.id;row.classList.toggle('issue',r.findings.length>0);for(const [i,value] of [displayIdentity(r.id),rowText(r.source),rowText(r.report),r.findings.map(f=>f.kind+(f.kind==='Duplicate'?' ('+f.role.toLowerCase()+')':'')).join('; ')||'No differences',money(r.impact)].entries()){let c=el('td',value,i===0?'idcell':undefined);if(i===0)c.dataset.id=r.id;row.append(c)}row.addEventListener('click',()=>chooseRecord(r));row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseRecord(r)}});body.append(row)}
  if(!list.length){let t=el('tr'),c=el('td','No matching records.','rows-empty');c.colSpan=5;t.append(c);body.append(t);selection=null;$('record-detail').replaceChildren(el('p','No record selected.','muted'));return}
  chooseRecord(list.find(r=>r.id===selection)||list[0]);
 }
-function chooseRecord(r){selection=r.id;for(const row of $('result-rows').children)row.classList.toggle('selected',row.dataset.id===r.id);let d=$('record-detail');d.replaceChildren(el('div','Record details','kicker'),el('h3',r.id),el('p',r.findings.map(x=>x.kind).join(' · ')||'No differences','record-summary'));
+function chooseRecord(r){selection=r.id;for(const row of $('result-rows').children)row.classList.toggle('selected',row.dataset.id===r.id);let d=$('record-detail');d.replaceChildren(el('div','Record details','kicker'),el('h3',displayIdentity(r.id)),el('p',r.findings.map(x=>x.kind).join(' · ')||'No differences','record-summary'));
  for(const [label,rows] of [['Original',r.source],['Report',r.report]]){d.append(el('strong',label+' · '+rows.length+' row'+(rows.length===1?'':'s')));if(!rows.length){d.append(el('p','No matching row.','small muted'));continue}const pane=el('div');table(pane,['Line','Date','Amount'],rows.slice(0,20).map(x=>[x.line,x.date,money(x.paise)]),'detail-table');if(rows.length>20)pane.append(el('p','First 20 lines; full evidence in download.','small muted'));d.append(pane)}
  d.append(el('p','Difference (report − original): '+money(r.impact),'detail-footer'));
 }
@@ -634,19 +648,20 @@ function applyReviewAction(action,after){const value=after?action.after:action.b
 function changeReview(key){const before=reviewed.has(key);const action={key,before,after:!before};reviewPast.push(action);reviewFuture=[];applyReviewAction(action,true)}
 $('review-undo').onclick=()=>{if(!reviewPast.length)return;const action=reviewPast.pop();reviewFuture.push(action);applyReviewAction(action,false)};
 $('review-redo').onclick=()=>{if(!reviewFuture.length)return;const action=reviewFuture.pop();reviewPast.push(action);applyReviewAction(action,true)};
-function renderReview(){if(!session)return;const q=$('review-search').value.toLowerCase(), f=$('review-filter').value;let list=findings.filter(x=>(!q||x.id.toLowerCase().includes(q))&&(f==='all'||(f==='reviewed'?reviewed.has(x.key):!reviewed.has(x.key))));
+function renderReview(){if(!session)return;const q=$('review-search').value.toLowerCase(), f=$('review-filter').value;let list=findings.filter(x=>(!q||displayIdentity(x.id).toLowerCase().includes(q))&&(f==='all'||(f==='reviewed'?reviewed.has(x.key):!reviewed.has(x.key))));
  $('review-progress').textContent=reviewed.size+' of '+findings.length+' reviewed · '+(findings.length-reviewed.size)+' open';
  [list,reviewIndex]=pager(list,reviewIndex,['review-page-info','review-prev','review-next']);let box=$('review-list');box.replaceChildren();
  if(!list.length)box.append(el('p','No findings in this view.','rows-empty'));
- for(const fnd of list){let row=el('div',undefined,'review-item');const done=reviewed.has(fnd.key);row.dataset.reviewed=String(done);let t=el('div'),head=el('div',undefined,'review-line');head.append(el('h3',fnd.id+' · '+fnd.kind+(fnd.kind==='Duplicate'?' ('+fnd.role+')':'')),el('span',done?'Reviewed':'Not reviewed','badge neutral review-state'));t.append(head,el('p','Original lines: '+lineList(fnd.source)+' | Report lines: '+lineList(fnd.report),'review-source'));const button=el('button',done?'Reopen':'Mark reviewed','review-action');button.setAttribute('aria-pressed',String(done));button.onclick=()=>changeReview(fnd.key);row.append(t,button);box.append(row)}
+ for(const fnd of list){let row=el('div',undefined,'review-item');const done=reviewed.has(fnd.key);row.dataset.reviewed=String(done);let t=el('div'),head=el('div',undefined,'review-line');head.append(el('h3',displayIdentity(fnd.id)+' · '+fnd.kind+(fnd.kind==='Duplicate'?' ('+fnd.role+')':'')),el('span',done?'Reviewed':'Not reviewed','badge neutral review-state'));t.append(head,el('p','Original lines: '+lineList(fnd.source)+' | Report lines: '+lineList(fnd.report),'review-source'));const button=el('button',done?'Reopen':'Mark reviewed','review-action');button.setAttribute('aria-pressed',String(done));button.onclick=()=>changeReview(fnd.key);row.append(t,button);box.append(row)}
 }
 $('review-search').oninput=$('review-filter').onchange=()=>{reviewIndex=0;renderReview()};$('review-prev').onclick=()=>{reviewIndex--;renderReview()};$('review-next').onclick=()=>{reviewIndex++;renderReview()};
-function renderEvidence(){if(!session)return;let list;[list,evidenceIndex]=pager(findings,evidenceIndex,['evidence-page-info','evidence-prev','evidence-next']);$('evidence-description').textContent=findings.length+' findings · '+reviewed.size+' reviewed. Download includes every finding; record amounts and differences appear once per ID.';let body=$('evidence-rows');body.replaceChildren();for(const f of list){let tr=el('tr');for(const v of [f.id,f.kind+(f.kind==='Duplicate'?' ('+f.role+')':''),lineList(f.source),lineList(f.report),reviewed.has(f.key)?'Reviewed':'Not reviewed'])tr.append(el('td',v));body.append(tr)}}
+function renderEvidence(){if(!session)return;let list;[list,evidenceIndex]=pager(findings,evidenceIndex,['evidence-page-info','evidence-prev','evidence-next']);$('evidence-description').textContent=findings.length+' findings · '+reviewed.size+' reviewed. Download includes every finding; record amounts and differences appear once per ID.';let body=$('evidence-rows');body.replaceChildren();for(const f of list){let tr=el('tr');for(const v of [displayIdentity(f.id),f.kind+(f.kind==='Duplicate'?' ('+f.role+')':''),lineList(f.source),lineList(f.report),reviewed.has(f.key)?'Reviewed':'Not reviewed'])tr.append(el('td',v));body.append(tr)}}
 $('evidence-prev').onclick=()=>{evidenceIndex--;renderEvidence()};$('evidence-next').onclick=()=>{evidenceIndex++;renderEvidence()};
 function csvCell(value,validatedNumber=false){let s=String(value??'');if(!validatedNumber&&/^[\s]*[=+@\-\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
 function download(){if(!session)return;const rows=[['record_id','finding','role','original_file','report_file','original_lines','report_lines','original_amount_paise','report_amount_paise','difference_paise','review_status']];
- const rec=new Map(records.map(x=>[x.id,x])),counted=new Set();
- for(const f of findings){const r=rec.get(f.id),first=!counted.has(f.id);counted.add(f.id);rows.push([f.id,f.kind,f.role,input.original.name,input.report.name,f.source.map(x=>x.line).join(';'),f.report.map(x=>x.line).join(';'),first&&r.source.length?total(r.source).toString():'',first&&r.report.length?total(r.report).toString():'',first?r.impact.toString():'',reviewed.has(f.key)?'Reviewed':'Not reviewed']);}
+ const rec=new Map(records.map(x=>[x.id,x])),counted=new Set(),scoped=session.scoped===true;
+ if(scoped)rows[0].push('scope_id','invoice_id');
+ for(const f of findings){const r=rec.get(f.id),first=!counted.has(f.id);counted.add(f.id);rows.push([f.id,f.kind,f.role,input.original.name,input.report.name,f.source.map(x=>x.line).join(';'),f.report.map(x=>x.line).join(';'),first&&r.source.length?total(r.source).toString():'',first&&r.report.length?total(r.report).toString():'',first?r.impact.toString():'',reviewed.has(f.key)?'Reviewed':'Not reviewed',...(scoped?JSON.parse(f.id):[])]);}
  const u=URL.createObjectURL(new Blob(['\uFEFF'+rows.map((row,i)=>row.map((value,j)=>csvCell(value,i>0&&j>=7&&j<=9)).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=u;a.download='export-replay-findings.csv';a.hidden=true;document.body.append(a);a.click();a.remove();$('download-status').textContent='Report prepared ('+findings.length+' findings). Amounts are counted once per record. Check your downloads.';setTimeout(()=>URL.revokeObjectURL(u),10000)}
 $('download-top').onclick=$('download-evidence').onclick=download;
 function chooseQuery(){if(!session)return;const q=session.result.queries[Number($('query-choice').value)];$('verified-sql').textContent=q.sql;$('query').value=q.sql}

@@ -12,16 +12,30 @@ function csvRecords(buffer, role) {
 }
 function mappedRows(buffer, mapping, role) {
  const {header,records}=csvRecords(buffer,role);
- const cols=['id','date','amount'].map(k=>header.indexOf(mapping[k]));
- if(cols.some(i=>i<0)||new Set(cols).size!==3)throw Error(role+": confirm three distinct columns.");
+ const cols=['id','date','amount',...(mapping.scope?['scope']:[])].map(k=>header.indexOf(mapping[k]));
+ if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error(role+": confirm three distinct required columns and a separate optional scope.");
  return records.map(({fields,line})=>{
-  const id=fields[cols[0]], date=day(fields[cols[1]].trim()), amount=paise(fields[cols[2]].trim());
+  const rawId=fields[cols[0]], date=day(fields[cols[1]].trim()), amount=paise(fields[cols[2]].trim());
+  let id=rawId;
   if(!id.trim()||id.includes("\0")||Array.from(id).length>256)throw Error(role+": invalid ID on line "+line+".");
+  if(mapping.scope){
+   const scope=fields[cols[3]];
+   if(!scope.trim()||scope.includes("\0"))throw Error(role+": invalid scope on line "+line+".");
+   id=JSON.stringify([scope,rawId]);
+   if(Array.from(id).length>256)throw Error(role+": composite ID exceeds 256 characters on line "+line+".");
+  }
   // This draft deliberately rejects invalid rows rather than suggesting a false clean result.
   if(date===null)throw Error(role+": invalid YYYY-MM-DD date on line "+line+".");
   if(amount===null)throw Error(role+": unsupported INR amount on line "+line+". Use non-negative decimal amounts with at most 2 decimal places.");
   return {id,line,date,paise:amount};
  });
+}
+function compareMapped(SQL, sourceBuffer, reportBuffer, sourceMap, reportMap) {
+ const scoped=Boolean(sourceMap.scope);
+ if(scoped!==Boolean(reportMap.scope))throw Error('Choose a scope column in both files or neither.');
+ const source=mappedRows(sourceBuffer,sourceMap,'Original');
+ const report=mappedRows(reportBuffer,reportMap,'Report');
+ return {result:compare(SQL,source,report,true),source,report,scoped};
 }
 const sqliteReady=initSqlJs({wasmBinary:sqliteWasmBytes});
 self.onmessage=async({data})=>{try{
@@ -31,10 +45,8 @@ self.onmessage=async({data})=>{try{
  }
  const SQL=await sqliteReady;
  if(data.type==='compare'){
-   const source=mappedRows(await data.source.arrayBuffer(),data.sourceMap,'Original');
-   const report=mappedRows(await data.report.arrayBuffer(),data.reportMap,'Report');
-   const result=compare(SQL,source,report,true);
-   self.postMessage({ok:true,result,source,report},[result.database.buffer]);return;
+   const comparison=compareMapped(SQL,await data.source.arrayBuffer(),await data.report.arrayBuffer(),data.sourceMap,data.reportMap);
+   self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
  }
  if(data.type==='query'){self.postMessage({ok:true,result:inspectSQL(SQL,data.database,data.sql)});return;}
  throw Error("Unknown action.");

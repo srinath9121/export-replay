@@ -7,11 +7,11 @@ const wasm = vm.runInNewContext(fs.readFileSync(path.join(vendor,'sql-wasm-bytes
 const code = fs.readFileSync(path.join(d,'engine.js'),'utf8')+'\n'+fs.readFileSync(path.join(d,'engine-extension.js'),'utf8').split('const sqliteReady=')[0]+'\n({mappedRows,compare,FREE_BYTES})';
 const e = vm.runInNewContext(code,{TextDecoder,Date,BigInt,Error,Uint8Array,Number,Array,Map,Set});
 const mapping = {id:'order_id',date:'order_date',amount:'order_total_inr'};
-const map = text => e.mappedRows(Buffer.from(text,'utf8'),mapping,'Parity');
+const map = (text,scoped=false) => e.mappedRows(Buffer.from(text,'utf8'),scoped?{...mapping,scope:'supplier'}:mapping,'Parity');
 const h = 'order_id,order_date,order_total_inr\n';
 const row = (id, amount='10.00', date='2026-12-08') => id+','+date+','+amount+'\n';
 const cases = [];
-const add = (name, source, report, verdict) => cases.push({name,source,report,verdict});
+const add = (name, source, report, verdict, scoped=false) => cases.push({name,source,report,verdict,scoped});
 add('exact cents and reordered rows', h+row('001','0.10')+row('002','999999999999.98'), h+row('002','999999999999.99')+row('001','0.09'), 'FAIL');
 add('zero-net trap', h+row('1')+row('2'), h+row('1')+row('1'), 'FAIL');
 add('strict IDs and Unicode', h+row('001')+row('#1042')+row('INV/45')+row('café'), h+row('1')+row('1042')+row('inv-45')+row('cafe\u0301'), 'FAIL');
@@ -20,6 +20,10 @@ add('same ID different date', h+row('A','10','2026-12-08'), h+row('A','10','2026
 add('clean reordered', h+row('002','1')+row('001','0'), h+row('001','0.00')+row('002','1.0'), 'PASS');
 add('BOM, CRLF, blank lines and quoted multiline ID', '\uFEFF'+h.replace(/\n/g,'\r\n')+'\r\n"a\r\nb",2026-12-08,1\r\n"INV""45",2026-12-08,2\r\n', h+row('"INV""45"','2')+row('"a\r\nb"','1.01'), 'FAIL');
 add('date lower bound and leap year', h+row('A','1','0001-01-01')+row('B','1','2024-02-29'), h+row('B','1','2024-02-29')+row('A','1','0001-01-01'), 'PASS');
+const sh='supplier,'+h;
+add('scoped reordered',sh+'A,'+row('1042','10')+'B,'+row('1042','20'),sh+'B,'+row('1042','20')+'A,'+row('1042','10'),'PASS',true);
+add('scoped changed and duplicate',sh+'A,'+row('1042','10')+'B,'+row('1042','20')+'C,'+row('1042','30'),sh+'B,'+row('1042','20.01')+'A,'+row('1042','10')+'A,'+row('1042','10'),'FAIL',true);
+add('scope delimiter collision and original lines',sh+'A|B,'+row('C')+'\nA,'+row('B|C'),sh+'A,'+row('B|C')+'A|B,'+row('C','10.01'),'FAIL',true);
 // Seeded mixed cases are reproducible, not probabilistic production logic.
 let seed=20270102;
 function rand(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0; return (seed>>>8)%n;}
@@ -60,7 +64,7 @@ add('50,000 rows, maximum-scale exact paise',large,large.replace('999999999999.9
  assert.equal(proc.status,0,proc.error?.message||proc.stderr);
  const reference=JSON.parse(proc.stdout);
  for(const [i,c] of cases.entries()){
-   const r=e.compare(SQL,map(c.source),map(c.report),true);
+   const r=e.compare(SQL,map(c.source,c.scoped),map(c.report,c.scoped),true);
    const side=rows=>({count:rows.length,lines:rows.slice(0,6).map(x=>x.line)});
    const comparable={
      verdict:r.verdict,counts:r.counts,compared:r.compared,skipped:r.skipped,
