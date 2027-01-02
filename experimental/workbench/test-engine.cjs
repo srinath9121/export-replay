@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('n
 const d=path.join(__dirname,'src'),vendor=path.join(__dirname,'vendor');
 const init=require(path.join(vendor,'sql-wasm.js'));
 const wasm=vm.runInNewContext(fs.readFileSync(path.join(vendor,'sql-wasm-bytes.js'),'utf8')+'\nsqliteWasmBytes',{Uint8Array,atob});
-const source=fs.readFileSync(path.join(d,'engine.js'),'utf8')+'\n'+fs.readFileSync(path.join(d,'engine-extension.js'),'utf8').split('const sqliteReady=')[0]+'\n({csvRecords,mappedRows,compare,inspectSQL,FREE_BYTES,parseCSV})';
+const source=fs.readFileSync(path.join(d,'engine.js'),'utf8')+'\n'+fs.readFileSync(path.join(d,'engine-extension.js'),'utf8').split('const sqliteReady=')[0]+'\n({csvRecords,mappedRows,compare,inspectSQL,FREE_BYTES,parseCSV,compareMapped})';
 const e=vm.runInNewContext(source,{TextDecoder,Date,BigInt,Error,Uint8Array,Number,Array,Map,Set});
 const toBytes=s=>Buffer.from(s,'utf8');
 const m={id:'order_id',date:'order_date',amount:'order_total_inr'},mr={id:'reference',date:'date',amount:'amount'};
@@ -29,6 +29,31 @@ const map=(csv,mapping=m)=>e.mappedRows(toBytes(csv),mapping,'test');
  assert.equal(e.inspectSQL(SQL,x.database,'SELECT order_id FROM source EXCEPT SELECT order_id FROM report').values[0][0],'00103');
  const multiline=map(header+'"a\nb",2026-12-08,1\nc,2026-12-08,2\n');
  assert.equal(multiline[0].line,2);assert.equal(multiline[1].line,4);
+ // Composite identity: same invoice from two suppliers is legitimate.
+ const sh='supplier,order_id,order_date,order_total_inr\n', scoped={...m,scope:'supplier'};
+ const scopedSource=sh+'A,1042,2026-12-08,10.00\nB,1042,2026-12-08,20.00\n';
+ const scopedReport=sh+'B,1042,2026-12-08,20.00\nA,1042,2026-12-08,10.00\n';
+ const sr=map(scopedSource,scoped), rr=map(scopedReport,scoped);
+ assert.equal(e.compare(SQL,sr,rr,true).verdict,'PASS','Scope must distinguish identical invoice IDs');
+ assert.equal(e.compare(SQL,map(scopedSource),map(scopedReport),true).counts.Duplicate,2,'Single-ID mode is unchanged');
+ const scopedChanged=e.compare(SQL,sr,map(scopedReport.replace('20.00','20.01'),scoped),true);
+ assert.equal(scopedChanged.counts['Amount changed'],1);
+ assert.equal(scopedChanged.findings[0].id,JSON.stringify(['B','1042']));
+ assert.equal(scopedChanged.findings[0].source[0].line,3);
+ assert.equal(scopedChanged.findings[0].report[0].line,2);
+ assert.equal(scopedChanged.totals.report.total-scopedChanged.totals.source.total,1n);
+ assert.equal(e.inspectSQL(SQL,scopedChanged.database,"SELECT json_extract(order_id, '$[0]') FROM source WHERE line_no=3").values[0][0],'B');
+ const mapped=e.compareMapped(SQL,toBytes(scopedSource),toBytes(scopedReport.replaceAll('supplier','vendor')),scoped,{...scoped,scope:'vendor'});
+ assert.equal(mapped.scoped,true);assert.equal(mapped.result.verdict,'PASS');
+ const scopedDuplicate=e.compare(SQL,sr,map(scopedReport+'A,1042,2026-12-08,10.00\n',scoped),true);
+ assert.equal(scopedDuplicate.counts.Duplicate,1);
+ assert.equal(scopedDuplicate.counts.Missing,0);
+ const collision=map(sh+'A|B,C,2026-12-08,1\nA,B|C,2026-12-08,1\n',scoped);
+ assert.notEqual(collision[0].id,collision[1].id);
+ assert.throws(()=>map(sh+',1042,2026-12-08,10\n',scoped),/invalid scope/i);
+ assert.throws(()=>map(scopedSource,{...m,scope:'order_id'}),/distinct/i);
+ assert.throws(()=>e.compareMapped(SQL,toBytes(scopedSource),toBytes(scopedReport),scoped,m),/both files/i);
+
  // 100 orders near maximum allowed amount, single paisa delta preserved.
  const big=Array.from({length:100},(_,i)=>'B'+i+',2026-12-08,999999999999.98').join('\n')+'\n';
  const big2=big.replace('999999999999.98','999999999999.99');
@@ -61,5 +86,23 @@ const map=(csv,mapping=m)=>e.mappedRows(toBytes(csv),mapping,'test');
    assert.equal(csv.slice(1).reduce((sum,r)=>sum+BigInt(r[column]||'0'),0n),expected,'A record amount must not be repeated for each finding');
    assert.equal(csv[2][column],'','Second finding must carry evidence without repeating record totals');
  }
+ // Scoped CSV keeps the canonical pair plus separate scope and invoice fields.
+ const csvScoped=map(sh+'=supplier,+1042,2026-12-08,10\n',scoped);
+ const csvOther=map(sh+'=supplier,+1042,2026-12-08,10.01\n',scoped);
+ const scopedEvidence=e.compare(SQL,csvScoped,csvOther,true);
+ vm.runInNewContext(exportCode+'\ndownload();',{
+  session:{scoped:true},findings:scopedEvidence.findings.map((f,i)=>({...f,key:'f'+i})),
+  records:[{id:csvScoped[0].id,source:csvScoped,report:csvOther,impact:1n}],
+  input:{original:{name:'original.csv'},report:{name:'report.csv'}},reviewed:new Set(),
+  total:rs=>rs.reduce((sum,r)=>sum+r.paise,0n),Blob,
+  URL:{createObjectURL:b=>{exported=b;return 'blob:fixture'},revokeObjectURL(){}},
+  el:()=>({click(){},remove(){}}),document:{body:{append(){}}},$:()=>({}),setTimeout(){}
+ });
+ const cells=e.parseCSV(await exported.text()).map(row=>row.fields);
+ assert.deepEqual(Array.from(cells[0].slice(-2)),['scope_id','invoice_id']);
+ assert.deepEqual(Array.from(cells[1].slice(-2)),["'=supplier","'+1042"]);
+ assert.equal(cells[1][0],JSON.stringify(['=supplier','+1042']));
+ assert.equal(cells[1][9],'1');
+
  console.log('All engine assertions passed. 10,000-row fixture fell through to FAIL with equal totals; '+Math.round(performance.now()-start)+'ms on cloud CPU (not user hardware).');
 })();
