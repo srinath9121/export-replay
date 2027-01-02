@@ -1,3 +1,4 @@
+const {execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const vendor=path.join(__dirname,'vendor'),src=path.join(__dirname,'src');
 const XLSX=require(path.join(vendor,'xlsx-0.20.3-mini.min.js'));
@@ -8,6 +9,20 @@ const e=vm.runInNewContext(code+'\n({readXlsx,xlsxSheets,xlsxPreview,mappedXlsxR
 const layout={format:'xlsx',sheet:'Invoices',headerRow:2};
 const m={id:'invoice_id',date:'invoice_date',amount:'invoice_amount',scope:'supplier_id',basis:'gross'};
 const headers=['supplier_id','invoice_id','invoice_date','invoice_amount'];
+function rewriteSheet(buffer,oldText,newText){
+ const output=execFileSync('python',['-c',`import io,sys,zipfile
+original=io.BytesIO(sys.stdin.buffer.read())
+out=io.BytesIO()
+with zipfile.ZipFile(original) as src,zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as dst:
+ for item in src.infolist():
+  data=src.read(item.filename)
+  if item.filename=='xl/worksheets/sheet1.xml':
+   before=sys.argv[1].encode();after=sys.argv[2].encode();assert before in data
+   data=data.replace(before,after,1)
+  dst.writestr(item.filename,data)
+sys.stdout.buffer.write(out.getvalue())`,oldText,newText],{input:Buffer.from(buffer)});
+ return output.buffer.slice(output.byteOffset,output.byteOffset+output.byteLength);
+}
 function workbook(rows,modify=()=>{},compressed=true){
  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([['Invoice Register'],headers,...rows]);
  modify(ws,wb);XLSX.utils.book_append_sheet(wb,ws,'Invoices');
@@ -36,6 +51,14 @@ function workbook(rows,modify=()=>{},compressed=true){
  assert.throws(()=>e.mappedXlsxRows(error,layout,m,'Error'),/Unsupported cell type/);
  const ambiguous=await e.readXlsx(workbook(rows,ws=>{ws.C3={t:'n',v:46364,z:'General'}}));
  assert.throws(()=>e.mappedXlsxRows(ambiguous,layout,m,'Date'),/Ambiguous Excel date/);
+ for(const format of ['hh:mm','[h]:mm:ss']){
+  const time=await e.readXlsx(workbook(rows,ws=>{ws.C3={t:'n',v:46364,z:format}}));
+  assert.throws(()=>e.mappedXlsxRows(time,layout,m,'Time'),/date/i);
+ }
+ await assert.rejects(()=>e.readXlsx(rewriteSheet(workbook(rows),'<v>118</v>','<v>118.000000000000001</v>')),/precision/i);
+ await assert.rejects(()=>e.readXlsx(workbook([['SUP-A','_x0037_','2026-12-08',118]])),/escape/i);
+ await assert.rejects(()=>e.readXlsx(rewriteSheet(workbook(rows),'<sheetData>','<sheetFormatPr defaultRowHeight="15" zeroHeight="1"/><sheetData>')),/zero.height/i);
+ await assert.rejects(()=>e.readXlsx(rewriteSheet(workbook(rows),'<row r="3">','<row r="3" ht="0" customHeight="1">')),/zero.height/i);
  const hidden=await e.readXlsx(workbook(rows,ws=>{ws['!rows']=[];ws['!rows'][2]={hidden:true}}));
  assert.throws(()=>e.xlsxPreview(hidden,layout),/hidden rows/);
  const merged=await e.readXlsx(workbook(rows,ws=>{ws['!merges']=[XLSX.utils.decode_range('A1:D1')]}));

@@ -7,7 +7,7 @@ function evidenceWorkbook(rows,summary){
  let chars=0;
  for(const row of [...rows,...summary]){
   if(!Array.isArray(row)||row.some(x=>typeof x!=='string'))throw Error('Invalid report data.');
-  for(const text of row){chars+=text.length;if(text.length>32767||chars>EVIDENCE_XLSX_LIMITS.chars)throw Error('Excel evidence exceeds text limits. Download CSV instead.');}
+  for(const text of row){if(/_x[0-9a-f]{4}_/i.test(text))throw Error('Evidence contains an ambiguous OOXML escape sequence. Download CSV instead.');chars+=text.length;if(text.length>32767||chars>EVIDENCE_XLSX_LIMITS.chars)throw Error('Excel evidence exceeds text limits. Download CSV instead.');}
  }
  if(rows.some(row=>row.length!==width)||summary.some(row=>row.length!==2))throw Error('Invalid report dimensions.');
  const data=rows.map((row,i)=>row.map((text,j)=>{

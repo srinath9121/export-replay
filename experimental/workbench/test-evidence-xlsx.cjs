@@ -15,5 +15,6 @@ assert.equal(w.H4?.v??'','');assert.equal(w.J4?.v??'','');
 for(const sheet of Object.values(wb.Sheets))for(const cell of Object.values(sheet))assert.equal(cell?.f,undefined);
 assert.equal(XLSX.read(write([headers],[['Field','Value'],['Verdict','PASS']])).Sheets.Findings['!ref'],'A1:O1');
 assert.throws(()=>write([headers,rows[1].map((x,i)=>i===9?'1.2':x)],summary),/integer/);
+assert.throws(()=>write([headers,rows[1].map((x,i)=>i===0?'_x0037_':x)],summary),/escape/i);
 assert.throws(()=>write([headers,rows[1].map((x,i)=>i===0?'a'.repeat(32768):x)],summary),/text limits/);
 console.log('XLSX evidence roundtrip, exact large amounts, literal formula-looking text, no findings and invalid values passed.');

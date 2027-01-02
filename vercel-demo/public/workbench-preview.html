@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-otqenYxl6BHFrsiYu+gy5AAo0mP7jsKO5bnlbSLXrHo=' 'sha256-ygnXZwtZ2wx9xN0RryhcAuXVTv3Eg46k2qQHXBaKdbg='; worker-src blob:; style-src 'sha256-rpIXjH3UU6hCyk17YjVjLRt2qxnM6M2SEmHymasjygM='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none';"><title>Export Replay | Deterministic Data Auditing</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-XtTbjaL7+Rrw1NPg9V+umhp+KnV6IfAqEZa1k/Amo+0=' 'sha256-ygnXZwtZ2wx9xN0RryhcAuXVTv3Eg46k2qQHXBaKdbg='; worker-src blob:; style-src 'sha256-rpIXjH3UU6hCyk17YjVjLRt2qxnM6M2SEmHymasjygM='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none';"><title>Export Replay | Deterministic Data Auditing</title><style>
 :root{--paper:#f6f3e9;--panel:#fffdf6;--ink:#192f2a;--sub:#59675b;--green:#215845;--green2:#e1e9dc;--line:#c7cabe;--soft:#e7e7db;--red:#944b35;--red-bg:#f6e6dd;--gold:#956b37;--mono:"Cascadia Mono",Consolas,monospace;font:14px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 *{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0}button,input,textarea,select{font:inherit}button,a,summary,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a66e37;outline-offset:3px}button{border:1px solid var(--green);border-radius:5px;background:var(--green);color:white;min-height:38px;padding:8px 13px;font-weight:650}button:hover{filter:brightness(.95)}button.secondary{background:transparent;color:var(--green);border-color:var(--line)}button:disabled{opacity:.5;cursor:not-allowed}a{color:var(--green);text-decoration:none}button.link{color:var(--green);background:none;border:0;padding:6px 0;min-height:0}button.link:hover{text-decoration:underline}svg{vertical-align:middle}.icon{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.wrap{width:min(1450px,calc(100% - 56px));margin:auto}.mast{position:sticky;top:0;z-index:20;height:69px;border-bottom:1px solid var(--line);background:var(--panel)}.mast .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:760;letter-spacing:-.7px;white-space:nowrap}.brandmark{width:30px;height:30px;border-radius:6px;background:var(--green);display:grid;place-items:center;color:#fffdf6}.brandmark svg{width:22px;height:22px}.navbar{display:flex;gap:23px;align-items:center}.nav{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--sub);font-weight:560;padding:21px 0;min-height:0}.nav.active{border-bottom:2px solid var(--green);color:var(--ink)}.privacy{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12px;white-space:nowrap}.dot{width:7px;height:7px;background:var(--green);display:inline-block;border-radius:50%}.kicker{font:11px/1.45 var(--mono);font-weight:600;letter-spacing:1.2px;color:var(--sub);text-transform:uppercase}.muted{color:var(--sub)}.small{font-size:12px}.mono{font-family:var(--mono)}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-1.25px}h1{font-size:clamp(38px,4.8vw,62px);line-height:1.02;margin:9px 0 12px}h2{margin:0 0 10px;font-size:26px;line-height:1.15}h3{margin:0;font-size:13px;font-weight:660}p{margin:0 0 10px}.page{padding:31px 0 35px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}.page-head h1{font-size:42px;margin:7px 0 6px}.page-head p{margin:0;color:var(--sub)}.badge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:3px;padding:4px 7px;font:11px var(--mono);white-space:nowrap}.badge.red{border-color:#ddb6a5;color:var(--red);background:var(--red-bg)}.badge.good{color:var(--green);background:var(--green2);border-color:#b7c8b4}.badge.neutral{color:var(--sub)}.workgrid{display:grid;grid-template-columns:262px minmax(0,1fr);gap:24px;margin-top:23px;align-items:start}.sidebar{border:1px solid var(--line);background:var(--panel);padding:17px;border-radius:7px}.side-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.step{border-top:1px solid var(--soft);padding-top:13px;margin-top:13px}.step-label{display:flex;align-items:center;gap:7px;margin-bottom:8px}.stepnum{background:var(--green2);color:var(--green);width:21px;height:21px;display:grid;place-items:center;font:10px var(--mono);border-radius:4px}.file{border:1px solid var(--line);border-radius:5px;padding:10px;margin-top:7px}.file-top{display:flex;gap:8px;align-items:center}.file-icon{width:29px;height:34px;background:#edefe4;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;color:var(--green)}.file b{font-size:12px;display:block}.file span{display:block;font-size:11px;color:var(--sub)}.file .role{font:10px var(--mono);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}.full{width:100%;margin-top:10px}select{width:100%;padding:8px;background:#fffdf6;border:1px solid var(--line);border-radius:4px;color:var(--ink);margin:4px 0 7px;font-size:12px}.checkline{display:flex;align-items:center;gap:7px;font-size:12px;margin:6px 0}.checkline input{accent-color:var(--green)}.notice{border-left:2px solid var(--green);padding:8px 0 8px 10px;color:var(--sub);font-size:11px;margin-top:14px}.content{min-width:0}.result-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}.result-head h2{font-size:25px;margin:0}.verdict{display:flex;align-items:center;gap:8px}.resultbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:7px;background:var(--panel);margin-bottom:18px}.metric{padding:14px 15px;border-right:1px solid var(--line);min-width:0}.metric:last-child{border:0}.metric .kicker{font-size:10px;letter-spacing:.5px}.metric strong{display:block;font:600 clamp(17px,2.2vw,25px)/1.35 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap;margin:5px 0}.metric .red{color:var(--red)}.metric p{font-size:11px;margin:0;color:var(--sub)}.resultbox{background:var(--panel);border:1px solid var(--line);border-radius:7px;min-width:0;overflow:hidden}.tabs{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--line);padding:0 14px;overflow:auto}.tab{border:0;border-bottom:2px solid transparent;color:var(--sub);background:none;border-radius:0;padding:14px 17px;white-space:nowrap;font-size:13px;font-weight:580}.tab.selected{border-bottom-color:var(--green);color:var(--green);font-weight:730}.panel{padding:16px;min-width:0}.panel-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 10px}.filters{display:flex;gap:5px;flex-wrap:wrap}.filter{background:transparent;color:var(--sub);border:1px solid var(--line);padding:5px 10px;min-height:29px;font-size:11px;border-radius:4px}.filter[aria-pressed="true"]{background:var(--green2);color:var(--green);border-color:#a8c0a6}.comparison{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:14px;align-items:start}.ledger{border:1px solid var(--line);border-radius:4px;overflow:auto}.ledger table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}.ledger th{font:10px/1.4 var(--mono);text-transform:uppercase;color:var(--sub);letter-spacing:.2px;background:#eeeee3;padding:11px 10px;border-bottom:1px solid var(--line)}.ledger td{padding:12px 10px;border-bottom:1px solid var(--soft)}.ledger tbody tr{cursor:pointer}.ledger tbody tr:hover,.ledger tbody tr.selected{background:#ebeee2}.ledger tbody tr.selected td:first-child{box-shadow:inset 3px 0 var(--green)}.ledger tbody tr.issue td{color:var(--red)}.ledger td:last-child,.ledger th:last-child{text-align:right}.idcell{font-family:var(--mono);font-weight:600}.ledger tfoot td{background:#eeeee3;border-bottom:0;font-weight:700}.rowbadge{display:inline-flex;gap:5px;align-items:center;font-size:11px}.rowbadge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.rowbadge.ok{color:var(--green)}.rowbadge.err{color:var(--red)}.details{border:1px solid var(--line);border-radius:5px;padding:13px;background:#f9f7ee;min-height:290px}.details h3{font-size:15px;margin:6px 0 9px}.detail-lines{display:grid;gap:7px;margin:13px 0}.line-block{padding-top:7px;border-top:1px solid var(--line)}.line-block p{margin:3px 0;font-size:12px}.line-block code{overflow-wrap:anywhere;white-space:normal;display:block;font:11px/1.5 var(--mono);color:var(--ink)}.line-block .absent{color:var(--red)}.detail-footer{border-top:1px solid var(--line);padding-top:8px;font-size:11px;color:var(--sub)}.foot{color:var(--sub);font-size:11px;margin:13px 0 0}.editor{display:grid;grid-template-columns:1fr 1fr;gap:15px}.code{background:#203833;color:#e8f0dc;border-radius:5px;padding:13px;font:12px/1.65 var(--mono);white-space:pre-wrap;overflow:auto;min-height:160px;margin:8px 0}.code .sqlkey{color:#b6d6a9}.sql-text{display:block;border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--paper);min-height:140px;width:100%;font:12px/1.6 var(--mono);resize:vertical}.evidence-table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}.evidence-table th,.evidence-table td{padding:13px 9px;border-bottom:1px solid var(--line)}.evidence-table th{font:10px var(--mono);text-transform:uppercase;color:var(--sub)}.home{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(25px,6vw,85px);align-items:center;padding:62px 0}.home p.lead{font-size:17px;color:var(--sub);max-width:52ch;margin:20px 0}.home-actions{display:flex;align-items:center;gap:16px}.home-proof{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:7px}.proofnums{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0}.proofnums>div{border-top:1px solid var(--line);padding-top:12px}.proofnums strong{font:25px Georgia,serif;display:block}.homepage-features{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);gap:30px;padding:25px 0}.homepage-features strong{font-size:15px;display:block;margin-bottom:7px}footer{margin-top:30px;border-top:1px solid var(--line);padding:15px 0;display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--sub)}[hidden]{display:none!important}
 @media(max-width:1150px){.comparison{grid-template-columns:1fr}.details{min-height:0}.detail-lines{grid-template-columns:1fr 1fr}.metric{padding:12px}.metric strong{font-size:20px}}@media(max-width:820px){.wrap{width:calc(100% - 30px)}.workgrid{grid-template-columns:1fr;gap:15px}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side-head,.notice{grid-column:1/-1;margin:0}.step{margin:0}.step:last-of-type{grid-column:1/-1}.page-head{align-items:start}.page-head h1{font-size:34px}.privacy{display:none}.mast .wrap{gap:10px}.navbar{gap:14px}.home{grid-template-columns:1fr;padding:32px 0;gap:25px}.homepage-features{grid-template-columns:1fr;gap:12px}.editor{grid-template-columns:1fr}.page{padding:22px 0}.page-head p{font-size:12px}.page-head .badge{font-size:10px}.resultbar{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line)}.panel-head{align-items:flex-start;flex-direction:column}.page-head .actions{display:none}.details h3{font-size:14px}.detail-lines{grid-template-columns:1fr 1fr}.privacy{display:none}.brand{font-size:16px}.tab{padding:13px 11px}.ledger td,.ledger th{padding:10px 8px}.sidebar .step{min-width:0}.file{padding:8px}.file b{overflow:hidden;text-overflow:ellipsis}.pane-row{overflow:auto}footer{flex-wrap:wrap}}@media(max-width:430px){.page-head{display:block}.page-head .badge{margin-top:8px}.result-head h2{font-size:21px}.panel{padding:10px}.details{padding:11px}.detail-lines{grid-template-columns:1fr}.metric strong{font-size:21px}.sidebar{padding:13px}.file-icon{display:none}.home-actions{flex-wrap:wrap}.brandmark{width:26px;height:26px}.result-head .badge{font-size:10px}}
@@ -558,6 +558,51 @@ if (typeof module !== "undefined") module.exports={parseCSV,readCSV,compare,insp
 const XLSX_LIMITS={expanded:32_000_000,entry:16_000_000,entries:512,cells:1_000_000};
 const zipCRC=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i>>>1)^((i&1)?0xedb88320:0);return i>>>0});
 function zipError(){throw Error('Unsupported or corrupt XLSX archive. Save a plain, unencrypted .xlsx file.')}
+// Inspect source XML before SheetJS converts numeric tokens to JavaScript Numbers.
+function xmlValue(text){
+ return text.replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi,(all,key)=>{
+  if(key[0]==='#'){const n=key[1].toLowerCase()==='x'?parseInt(key.slice(2),16):Number(key.slice(1));if(!Number.isInteger(n)||n<0||n>0x10ffff)zipError();return String.fromCodePoint(n)}
+  return {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"}[key.toLowerCase()];
+ });
+}
+function decimalIdentity(token){
+ const m=/^([+-]?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?$/.exec(token);
+ if(!m||!(m[2]||m[3])||token.length>256)return null;
+ const frac=m[3]??'',exponent=Number(m[4]??0);
+ if(!Number.isSafeInteger(exponent)||Math.abs(exponent)>1000)return null;
+ let digits=(m[2]+frac).replace(/^0+/,'');if(!digits)return '0';
+ const stripped=digits.replace(/0+$/,'');
+ if(stripped.length>15)return null;
+ return (m[1]==='-'?'-':'')+stripped+'e'+(exponent-frac.length+digits.length-stripped.length);
+}
+function requireExactNumericXml(token){
+ const raw=xmlValue(token).trim(),identity=decimalIdentity(raw);
+ if(identity===null||!Number.isFinite(Number(raw))||identity!==decimalIdentity(String(Number(raw))))throw Error('XLSX numeric precision or formatting is unsupported. Export exact values as text.');
+}
+function xmlAttribute(attributes,name){
+ const match=new RegExp('(?:^|\\s)'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')','i').exec(attributes);
+ return match?xmlValue(match[1]??match[2]):null;
+}
+function validateWorksheetXml(content){
+ // Explicitly refuse visibility settings that the parser may otherwise omit.
+ for(const hit of content.matchAll(/<(?:[\w.-]+:)?(sheetFormatPr|row|col)\b([^>]*)>/gi)){
+  const kind=hit[1].toLowerCase(),attrs=hit[2],zero=xmlAttribute(attrs,'zeroHeight');
+  const height=xmlAttribute(attrs,kind==='sheetformatpr'?'defaultRowHeight':'ht'),width=xmlAttribute(attrs,kind==='sheetformatpr'?'defaultColWidth':'width');
+  if((kind==='sheetformatpr'&&zero!==null&&!/^(?:0|false)$/i.test(zero))||(height!==null&&Number(height)===0)||(width!==null&&Number(width)===0))throw Error('XLSX zero-height rows or zero-width columns are unsupported. Unhide and export values.');
+ }
+ for(const hit of content.matchAll(/<(?:[\w.-]+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?c\s*>)/gi)){
+  const type=xmlAttribute(hit[1],'t'),body=hit[2]??'';
+  if(type!==null&&type!=='n')continue;
+  const raw=/<(?:[\w.-]+:)?v\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?v\s*>/i.exec(body);
+  if(raw&&raw[1].trim())requireExactNumericXml(raw[1]);
+ }
+}
+function calendarDateFormat(format){
+ const clean=format.replace(/"[^"]*"|\\.|_.|\*./g,'').toLowerCase();
+ if(/\[[hms]+\]/.test(clean)||/;/.test(clean))return false;
+ const tokens=clean.replace(/\[[^\]]*\]/g,'');
+ return XLSX.SSF.is_date(format)&&/y/.test(tokens)&&/m/.test(tokens)&&/d/.test(tokens)&&!/[hs]|am\/pm|a\/p/.test(tokens);
+}
 async function checkXlsxArchive(buffer){
  const b=new Uint8Array(buffer),v=new DataView(buffer),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(b.length>FREE_BYTES||b.length<22)zipError();
@@ -600,8 +645,17 @@ async function checkXlsxArchive(buffer){
   if(xml){
    const xmlBytes=new Uint8Array(length);let at=0;for(const chunk of chunks){xmlBytes.set(chunk,at);at+=chunk.length}
    const content=dec.decode(xmlBytes);
-   if(/<!\s*(?:DOCTYPE|ENTITY)\b|\bTargetMode\s*=|vbaProject|<Override[^>]*macroEnabled/i.test(content))throw Error('Unsupported XML, macro or external link in XLSX.');
-   if(e.name==='[Content_Types].xml'&&!content.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'))zipError();
+   if(/_x[0-9a-f]{4}_/i.test(xmlValue(content)))throw Error('XLSX contains a potentially ambiguous OOXML escape sequence. Export values as CSV.');
+   if(/<!\s*(?:DOCTYPE|ENTITY)\b|<!\[CDATA\[|\bTargetMode\s*=|vbaProject|<Override[^>]*macroEnabled/i.test(content))throw Error('Unsupported XML, macro or external link in XLSX.');
+   if(/^xl\/worksheets\/[^/]+\.xml$/i.test(e.name)||/<(?:[\w.-]+:)?worksheet\b/i.test(content))validateWorksheetXml(content);
+   if(e.name==='[Content_Types].xml'){
+    if(!content.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'))zipError();
+    // Every worksheet part must use the standard path covered by the XML preflight.
+    for(const hit of content.matchAll(/<(?:[\w.-]+:)?Override\b([^>]*)>/gi)){
+     const type=xmlAttribute(hit[1],'ContentType'),part=xmlAttribute(hit[1],'PartName');
+     if(type==='application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml'&&(!part||!/^\/xl\/worksheets\/[^/]+\.xml$/i.test(part)))zipError();
+    }
+   }
   }
  }
 }
@@ -619,7 +673,7 @@ function xlsxCellValue(cell,kind,line,book){
  if(cell.t==='s'||cell.t==='str')return String(cell.v);
  if(cell.t!=='n'||!Number.isFinite(cell.v))throw Error('Unsupported cell type on worksheet row '+line+'.');
  if(kind==='date'){
-  if(!XLSX.SSF.is_date(cell.z||'')||!Number.isInteger(cell.v)||cell.v===60&&!book.Workbook?.WBProps?.date1904)throw Error('Ambiguous Excel date on worksheet row '+line+'. Use an ISO date or a date-only cell.');
+  if(!calendarDateFormat(cell.z||'')||!Number.isInteger(cell.v)||cell.v===60&&!book.Workbook?.WBProps?.date1904)throw Error('Ambiguous Excel date on worksheet row '+line+'. Use an ISO date or a date-only cell.');
   const d=XLSX.SSF.parse_date_code(cell.v,{date1904:Boolean(book.Workbook?.WBProps?.date1904)});
   if(!d)return '';
   return String(d.y).padStart(4,'0')+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0');
@@ -643,7 +697,7 @@ function xlsxTable(book,layout){
  if(range.s.c<0||range.e.c>=128||range.e.r-headerRow+1>MAX_ROWS||range.e.r>=1_048_576||headerRow-1<range.s.r||headerRow-1>=range.e.r)throw Error('Selected worksheet is empty or exceeds row/column limits.');
  const width=range.e.c-range.s.c+1,count=range.e.r-headerRow+1;
  if(width<3||width*(count+1)>XLSX_LIMITS.cells)throw Error('Selected worksheet exceeds the 1,000,000-cell limit.');
- if(sheet['!merges']?.length||sheet['!rows']?.some((r,i)=>i>=headerRow-1&&r?.hidden)||sheet['!cols']?.some(c=>c?.hidden))throw Error('Merged cells, hidden rows or hidden columns are unsupported. Export visible, unmerged values.');
+ if(sheet['!merges']?.length||sheet['!rows']?.some((r,i)=>i>=headerRow-1&&(r?.hidden||r?.hpt===0||r?.hpx===0))||sheet['!cols']?.some(c=>c?.hidden||c?.width===0))throw Error('Merged cells, hidden rows or hidden columns are unsupported. Export visible, unmerged values.');
  const get=(r,c)=>sheet[XLSX.utils.encode_cell({r,c:range.s.c+c})];
  const header=Array.from({length:width},(_,c)=>{const cell=get(headerRow-1,c);return cell?.t==='s'&&cell.f===undefined&&cell.F===undefined?String(cell.v):''});
  if(header.some(x=>!x.trim())||new Set(header).size!==header.length)throw Error('Worksheet headers must be non-empty unique text values.');
@@ -674,7 +728,7 @@ function evidenceWorkbook(rows,summary){
  let chars=0;
  for(const row of [...rows,...summary]){
   if(!Array.isArray(row)||row.some(x=>typeof x!=='string'))throw Error('Invalid report data.');
-  for(const text of row){chars+=text.length;if(text.length>32767||chars>EVIDENCE_XLSX_LIMITS.chars)throw Error('Excel evidence exceeds text limits. Download CSV instead.');}
+  for(const text of row){if(/_x[0-9a-f]{4}_/i.test(text))throw Error('Evidence contains an ambiguous OOXML escape sequence. Download CSV instead.');chars+=text.length;if(text.length>32767||chars>EVIDENCE_XLSX_LIMITS.chars)throw Error('Excel evidence exceeds text limits. Download CSV instead.');}
  }
  if(rows.some(row=>row.length!==width)||summary.some(row=>row.length!==2))throw Error('Invalid report dimensions.');
  const data=rows.map((row,i)=>row.map((text,j)=>{
