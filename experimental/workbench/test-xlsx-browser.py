@@ -1,0 +1,82 @@
+"""Optional browser check using openpyxl-generated synthetic workbooks (no user data)."""
+import csv
+import io
+import json
+import os
+from pathlib import Path
+from openpyxl import Workbook, load_workbook
+from playwright.sync_api import sync_playwright, expect
+
+ROOT=Path(__file__).resolve().parent
+HTML=ROOT.parents[1]/'vercel-demo/public/workbench-preview.html'
+config=json.loads((ROOT.parents[1]/'vercel.json').read_text())
+policy={x['key']:x['value'] for x in config['headers'][1]['headers']}
+url='http://127.0.0.1:8767/workbench-preview.html'
+def workbook(amount,formula=False):
+    w=Workbook();s=w.active;s.title='Invoices';s.append(['Monthly sales']);s.append(['supplier_id','invoice_id','invoice_date','invoice_amount'])
+    s.append(['SUP-A','0007','2026-12-08',118]);s.append(['SUP-B','0007','2026-12-08', '=1+1' if formula else amount])
+    w.create_sheet('Other').append(['Not selected']);b=io.BytesIO();w.save(b);return b.getvalue()
+def payload(name,data):return {'name':name,'mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','buffer':data}
+def exercise(browser,width):
+    page=browser.new_page(viewport={'width':width,'height':844},has_touch=width<820,is_mobile=width<820)
+    page.set_default_timeout(12000);errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    def serve(route):
+        if route.request.url==url and route.request.is_navigation_request():route.fulfill(path=HTML,headers=policy,content_type='text/html')
+        else:errors.append(route.request.url);route.abort()
+    page.route('**/*',serve);page.goto(url+'#workspace');loc=page.locator
+    def choose(role,data):
+        loc('#'+role+'-file').set_input_files(payload(role+'.xlsx',data))
+        expect(loc('#'+role+'-workbook')).to_be_visible()
+        loc('#'+role+'-sheet').select_option('Invoices');loc('#'+role+'-header-row').fill('2')
+        loc('#'+role+'-sheet-preview').click()
+        expect(loc('#'+role+'-preview')).to_contain_text('SUP-B')
+    choose('original',workbook(500.01));choose('report',workbook(500.02));expect(loc('#mapping')).to_be_visible()
+    for role in ['original','report']:
+        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+    loc('#confirm-map').check();expect(loc('#run')).to_be_enabled()
+    with page.expect_download() as r:loc('#recipe-save').click()
+    recipe=r.value.path().read_bytes();assert json.loads(recipe)['version']==2
+    loc('#run').click();expect(loc('#results')).to_be_visible();expect(loc('#delta-total')).to_have_text('₹0.01');expect(loc('#file-label')).to_contain_text('Invoices')
+    with page.expect_download() as r:loc('#download-top').click()
+    result=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
+    assert len(result)==1 and result[0]['original_lines']=='4' and result[0]['report_lines']=='4'
+    assert result[0]['difference_paise']=='1' and result[0]['original_sheet']==result[0]['report_sheet']=='Invoices'
+    loc('[data-tab="evidence"]').click()
+    with page.expect_download() as x:loc('#download-xlsx').click()
+    report=load_workbook(io.BytesIO(x.value.path().read_bytes()),read_only=True,data_only=False)
+    assert report.sheetnames==['Summary','Findings']
+    summary=dict(report['Summary'].values)
+    assert summary['Verdict']=='FAIL' and summary['Net difference (paise)']=='1'
+    sheet=report['Findings'];entries=list(sheet.values);idx={name:i for i,name in enumerate(entries[0])}
+    assert entries[1][idx['invoice_id']]=='0007' and entries[1][idx['difference_paise']]==1
+    assert entries[1][idx['original_sheet']]=='Invoices' and entries[1][idx['original_lines']]=='4'
+    assert all(cell.data_type!='f' for ws in report for row in ws for cell in row)
+    report.close()
+
+    page.reload();choose('original',workbook(500.01));choose('report',workbook(500.02))
+    loc('#recipe-file').set_input_files({'name':'setup.json','mimeType':'application/json','buffer':recipe})
+    expect(loc('#recipe-status')).to_contain_text('Recipe loaded');expect(loc('#run')).to_be_disabled()
+    loc('#confirm-map').check();loc('#run').click();expect(loc('#delta-total')).to_have_text('₹0.01')
+    loc('#edit-files').click();choose('report',workbook(500.02,formula=True))
+    for role in ['original','report']:
+        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+    loc('#confirm-map').check();loc('#run').click();expect(loc('#error')).to_contain_text('Formula in mapped field');expect(loc('#results')).to_be_hidden()
+    # Mixed XLSX/CSV input preserves the same verification and worksheet provenance.
+    loc('#report-file').set_input_files({'name':'report.csv','mimeType':'text/csv','buffer':b'supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,0007,2026-12-08,118\nSUP-B,0007,2026-12-08,500.02\n'})
+    expect(loc('#report-preview')).to_contain_text('SUP-B')
+    for role in ['original','report']:
+        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+    loc('#confirm-map').check();loc('#run').click();expect(loc('#delta-total')).to_have_text('₹0.01')
+    with page.expect_download() as r:loc('#download-top').click()
+    mixed=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
+    assert mixed[0]['original_lines']=='4' and mixed[0]['report_lines']=='3' and mixed[0]['original_sheet']=='Invoices' and mixed[0]['report_sheet']==''
+    assert not errors,errors
+    if width<820:assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    print(f'XLSX Chromium {width}px: selection, recipe roundtrip, worksheet-row evidence, exact paisa, formula refusal and egress passed')
+    page.close()
+if __name__=='__main__':
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+        for width in [1440,375]:exercise(browser,width)
+        browser.close()

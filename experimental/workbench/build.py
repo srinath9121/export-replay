@@ -6,10 +6,10 @@ ROOT = Path(__file__).resolve().parent
 src = ROOT / "src"
 vendor = ROOT / "vendor"
 worker = "\n".join(p.read_text(encoding="utf-8") for p in (
-    vendor / "sql-wasm.js", vendor / "sql-wasm-bytes.js",
-    src / "engine.js", src / "engine-extension.js",
+    vendor / "sql-wasm.js", vendor / "sql-wasm-bytes.js", vendor / "xlsx-0.20.3-mini.min.js",
+    src / "recipe.js", src / "engine.js", src / "xlsx-adapter.js", src / "evidence-xlsx.js", src / "engine-extension.js",
 ))
-ui = (src / "ui.js").read_text(encoding="utf-8")
+ui = "\n".join(p.read_text(encoding="utf-8") for p in (src / "recipe.js", src / "ui.js"))
 if "</script" in worker.lower() or "</script" in ui.lower():
     raise ValueError("Unexpected script delimiter in bundled source")
 style = (src / "workbench.css").read_text(encoding="utf-8")
@@ -30,6 +30,6 @@ html = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         (src / "ui-body.html").read_text(encoding="utf-8") +
         '<script id="worker-source" type="text/plain">' + worker +
         '</script><script>' + ui + '</script><!-- sql.js 1.13.0 distribution license:\n' +
-        (vendor / "LICENSE-sql.js.txt").read_text(encoding="utf-8") + '\n--></body></html>')
+        (vendor / "LICENSE-sql.js.txt").read_text(encoding="utf-8") + "\nSheetJS CE 0.20.3 (Apache-2.0):\n" + (vendor / "LICENSE-sheetjs.txt").read_text(encoding="utf-8") + '\n--></body></html>')
 (ROOT / "index.html").write_text(html, encoding="utf-8", newline="\n")
 print("Built", ROOT / "index.html")

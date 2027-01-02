@@ -96,3 +96,7 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 .sample-actions button span{white-space:nowrap;font-size:13px;font-weight:600}
 .sample-icon{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
 @media(max-width:430px){.sample-actions{width:100%;gap:8px}.sample-actions button{flex:1 1 auto;min-width:0;padding:7px 10px;justify-content:center}}
+
+.recipe-controls{border-top:1px solid var(--line);padding-top:12px}.recipe-controls p,#recipe-status{margin:4px 0 0;overflow-wrap:anywhere}.recipe-controls button{min-height:38px}@media(max-width:820px){.recipe-controls button{min-height:44px}}
+
+.workbook-options{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px;border-top:1px solid var(--line)}.workbook-options[hidden]{display:none}.workbook-options label{font-size:12px;font-weight:600}.workbook-options select,.workbook-options input{min-height:38px;width:100%;min-width:0;border:1px solid var(--line);background:var(--panel);padding:6px}.workbook-options p{margin:0}@media(max-width:820px){.workbook-options select,.workbook-options input,.workbook-options button{min-height:44px}}

@@ -11,7 +11,9 @@ function csvRecords(buffer, role) {
  return {header,records};
 }
 function mappedRows(buffer, mapping, role) {
- const {header,records}=csvRecords(buffer,role);
+ const {header,records}=csvRecords(buffer,role);return mapRecords(header,records,mapping,role);
+}
+function mapRecords(header,records,mapping,role){
  const cols=['id','date','amount',...(mapping.scope?['scope']:[])].map(k=>header.indexOf(mapping[k]));
  if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error(role+": confirm three distinct required columns and a separate optional scope.");
  return records.map(({fields,line})=>{
@@ -37,15 +39,35 @@ function compareMapped(SQL, sourceBuffer, reportBuffer, sourceMap, reportMap) {
  const report=mappedRows(reportBuffer,reportMap,'Report');
  return {result:compare(SQL,source,report,true),source,report,scoped};
 }
+async function fileRows(file,layout,map,role){
+ const bytes=await file.arrayBuffer();
+ if(layout?.format==='xlsx')return mappedXlsxRows(await readXlsx(bytes),layout,map,role);
+ if(layout?.format!=='csv'&&layout!==undefined)throw Error('Unsupported file format.');
+ return mappedRows(bytes,map,role);
+}
 const sqliteReady=initSqlJs({wasmBinary:sqliteWasmBytes});
 self.onmessage=async({data})=>{try{
+ if(data.type==='xlsx-evidence'){
+   const result=evidenceWorkbook(data.rows,data.summary);self.postMessage({ok:true,result},[result]);return;
+ }
+ if(data.type==='xlsx-list'){
+   const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:xlsxSheets(book)});return;
+ }
+ if(data.type==='inspect'&&data.layout?.format==='xlsx'){
+   const result=xlsxPreview(await readXlsx(await data.file.arrayBuffer()),data.layout);self.postMessage({ok:true,result});return;
+ }
  if(data.type==='inspect'){
    const {header,records}=csvRecords(await data.file.arrayBuffer(),data.role);
    self.postMessage({ok:true,result:{header,rows:records.slice(0,5),count:records.length}});return;
  }
  const SQL=await sqliteReady;
  if(data.type==='compare'){
-   const comparison=compareMapped(SQL,await data.source.arrayBuffer(),await data.report.arrayBuffer(),data.sourceMap,data.reportMap);
+   requireComparableBasis(data.sourceMap.basis,data.reportMap.basis);
+   const scoped=Boolean(data.sourceMap.scope);
+   if(scoped!==Boolean(data.reportMap.scope))throw Error('Choose a scope column in both files or neither.');
+   const source=await fileRows(data.source,data.layouts?.original,data.sourceMap,'Original');
+   const report=await fileRows(data.report,data.layouts?.report,data.reportMap,'Report');
+   const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts:data.layouts};
    self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
  }
  if(data.type==='query'){self.postMessage({ok:true,result:inspectSQL(SQL,data.database,data.sql)});return;}
