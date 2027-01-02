@@ -9,18 +9,18 @@ const e=vm.runInNewContext(code+'\n({readXlsx,xlsxSheets,xlsxPreview,discoverXls
 const layout={format:'xlsx',sheet:'Invoices',headerRow:2};
 const m={id:'invoice_id',date:'invoice_date',amount:'invoice_amount',scope:'supplier_id',basis:'gross'};
 const headers=['supplier_id','invoice_id','invoice_date','invoice_amount'];
-function rewriteSheet(buffer,oldText,newText){
+function rewriteSheet(buffer,oldText,newText,part='xl/worksheets/sheet1.xml'){
  const output=execFileSync('python',['-c',`import io,sys,zipfile
 original=io.BytesIO(sys.stdin.buffer.read())
 out=io.BytesIO()
 with zipfile.ZipFile(original) as src,zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as dst:
  for item in src.infolist():
   data=src.read(item.filename)
-  if item.filename=='xl/worksheets/sheet1.xml':
+  if item.filename==sys.argv[3]:
    before=sys.argv[1].encode();after=sys.argv[2].encode();assert before in data
    data=data.replace(before,after,1)
   dst.writestr(item.filename,data)
-sys.stdout.buffer.write(out.getvalue())`,oldText,newText],{input:Buffer.from(buffer)});
+sys.stdout.buffer.write(out.getvalue())`,oldText,newText,part],{input:Buffer.from(buffer)});
  return output.buffer.slice(output.byteOffset,output.byteOffset+output.byteLength);
 }
 function workbook(rows,modify=()=>{},compressed=true){
@@ -65,7 +65,21 @@ function workbook(rows,modify=()=>{},compressed=true){
   const time=await e.readXlsx(workbook(rows,ws=>{ws.C3={t:'n',v:46364,z:format}}));
   assert.throws(()=>e.mappedXlsxRows(time,layout,m,'Time'),/date/i);
  }
- await assert.rejects(()=>e.readXlsx(rewriteSheet(workbook(rows),'<v>118</v>','<v>118.000000000000001</v>')),/precision/i);
+ const hiddenPrecision=await e.readXlsx(rewriteSheet(workbook(rows,ws=>{ws.D3.z='0.00'}),'<v>118</v>','<v>118.000000000000001</v>'));
+ assert.throws(()=>e.mappedXlsxRows(hiddenPrecision,layout,m,'Original',[]),/Invoices!D3.*precision/);
+ const centArtifact=await e.readXlsx(rewriteSheet(workbook([['SUP-A','0007','2026-12-08',99.99]],ws=>{ws.D3.z='0.00'}),'<v>99.99</v>','<v>99.98999999999999</v>'));
+ assert.throws(()=>e.mappedXlsxRows(centArtifact,layout,m,'Original'),/Invoices!D3.*precision/);
+ const adjustments=[],normalized=e.mappedXlsxRows(centArtifact,layout,m,'Original',adjustments);
+ assert.equal(normalized[0].paise,9999n);assert.equal(adjustments.length,1);assert.equal(adjustments[0].raw,'99.98999999999999');assert.equal(adjustments[0].proposed,'99.99');
+ const different=await e.readXlsx(workbook([['SUP-A','0007','2026-12-08',100.00]]));
+ assert.equal(e.compare(SQL,normalized,e.mappedXlsxRows(different,layout,m,'Report'),true).totals.report.total-normalized[0].paise,1n);
+ const outside=await e.readXlsx(rewriteSheet(workbook(rows),'<v>118</v>','<v>118.001</v>'));
+ assert.throws(()=>e.mappedXlsxRows(outside,layout,m,'Original',[]),/unsupported INR amount/);
+ const other=await e.readXlsx(rewriteSheet(workbook(rows),'</row>','<c r="B1"><v>99.98999999999999</v></c></row>','xl/worksheets/sheet2.xml'));
+ assert.equal(e.mappedXlsxRows(other,layout,m,'Original',[]).length,2);
+ const uncertainId=await e.readXlsx(rewriteSheet(workbook([['SUP-A',7,'2026-12-08',118]],ws=>{ws.B3.z='0000'}),'<v>7</v>','<v>7.000000000000001</v>'));
+ assert.throws(()=>e.mappedXlsxRows(uncertainId,layout,m,'Original',[]),/Invoices!B3.*precision/);
+
  await assert.rejects(()=>e.readXlsx(workbook([['SUP-A','_x0037_','2026-12-08',118]])),/escape/i);
  await assert.rejects(()=>e.readXlsx(rewriteSheet(workbook(rows),'<sheetData>','<sheetFormatPr defaultRowHeight="15" zeroHeight="1"/><sheetData>')),/zero.height/i);
  await assert.rejects(()=>e.readXlsx(rewriteSheet(workbook(rows),'<row r="3">','<row r="3" ht="0" customHeight="1">')),/zero.height/i);
