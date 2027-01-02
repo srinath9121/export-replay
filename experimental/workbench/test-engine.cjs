@@ -122,7 +122,11 @@ const map=(csv,mapping=m)=>e.mappedRows(toBytes(csv),mapping,'test');
  const demo=path.resolve(__dirname,'../../vercel-demo/public/samples');
  const aPilot=fs.readFileSync(path.join(demo,'ca-pilot-original.csv'),'utf8');
  const bPilot=fs.readFileSync(path.join(demo,'ca-pilot-report.csv'),'utf8');
- const pilot=e.compareMapped(SQL,toBytes(aPilot),toBytes(bPilot),{id:'invoice_id',scope:'supplier_id',date:'invoice_date',amount:'invoice_amount'},{id:'reference',scope:'vendor_id',date:'date',amount:'amount'}).result;
+ // The built-in browser example uses exactly the same checked public fixtures.
+ const embedded=vm.runInNewContext(ui.slice(ui.indexOf('const invoiceSource='),ui.indexOf('function reset(){'))+'\n;({invoiceSource,invoiceReport})');
+ assert.equal(embedded.invoiceSource,aPilot.replace(/\r\n/g,'\n'));
+ assert.equal(embedded.invoiceReport,bPilot.replace(/\r\n/g,'\n'));
+ const pilot=e.compareMapped(SQL,toBytes(embedded.invoiceSource),toBytes(embedded.invoiceReport),{id:'invoice_id',scope:'supplier_id',date:'invoice_date',amount:'invoice_amount'},{id:'reference',scope:'vendor_id',date:'date',amount:'amount'}).result;
  assert.equal(pilot.verdict,'FAIL');
  assert.equal(pilot.findings.length,4);
  assert.equal(pilot.totals.source.total,209999n);assert.equal(pilot.totals.report.total,210000n);
