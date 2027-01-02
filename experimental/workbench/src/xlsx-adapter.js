@@ -86,14 +86,15 @@ async function checkXlsxArchive(buffer){
   if(cursor+46>end||u32(cursor)!==0x02014b50)zipError();
   const flags=u16(cursor+8),method=u16(cursor+10),crc=u32(cursor+16),compressed=u32(cursor+20),length=u32(cursor+24),nl=u16(cursor+28),extra=u16(cursor+30),comment=u16(cursor+32),start=u32(cursor+42);
   const next=cursor+46+nl+extra+comment;
-  if(!nl||next>end||u16(cursor+34)||flags&~0x0806||![0,8].includes(method)||length>XLSX_LIMITS.entry||start+30>central||u32(start)!==0x04034b50)zipError();
+  if(!nl||next>end||u16(cursor+34)||flags&~0x0806||![0,8].includes(method)||start+30>central||u32(start)!==0x04034b50)zipError();
   const name=dec.decode(b.subarray(cursor+46,cursor+46+nl));
   if(name.startsWith('/')||name.includes('\\')||name.includes('\0')||name.split('/').some((p,i,a)=>p==='..'||p==='.'||(!p&&i<a.length-1))||names.has(name.toLowerCase()))zipError();
   names.add(name.toLowerCase());
   if(/(?:^|\/)(?:vbaproject|externallinks|encryptedpackage|encryptioninfo)|\.bin$/i.test(name))throw Error('Macros, encrypted files and external workbook links are unsupported.');
   const localName=u16(start+26),localExtra=u16(start+28),data=start+30+localName+localExtra;
   if(data+compressed>central||flags!==u16(start+6)||method!==u16(start+8)||crc!==u32(start+14)||compressed!==u32(start+18)||length!==u32(start+22)||localName!==nl||dec.decode(b.subarray(start+30,start+30+localName))!==name)zipError();
-  expanded+=length;if(expanded>XLSX_LIMITS.expanded)throw Error('XLSX expanded content exceeds 32 MB.');
+  if(length>XLSX_LIMITS.entry)throw Error('This Excel file has an expanded worksheet or internal part larger than 16 MB. Export only the needed columns as CSV or a smaller workbook.');
+  expanded+=length;if(expanded>XLSX_LIMITS.expanded)throw Error('This Excel file expands beyond 32 MB in total. Export only the needed columns as CSV or a smaller workbook.');
   entries.push({name,start,data,compressed,length,method,crc});cursor=next;
  }
  if(cursor!==end||!['[content_types].xml','_rels/.rels','xl/workbook.xml'].every(x=>names.has(x)))zipError();
@@ -194,9 +195,12 @@ function xlsxTable(book,layout){
  const range=XLSX.utils.decode_range(sheet['!ref']);
  // Refuse a misleading declared range rather than silently dropping a populated cell.
  for(const address of Object.keys(sheet).filter(k=>!k.startsWith('!'))){const pos=XLSX.utils.decode_cell(address);if(pos.r<range.s.r||pos.r>range.e.r||pos.c<range.s.c||pos.c>range.e.c)throw Error('Worksheet has cells outside its declared range. Export a clean values-only sheet.');}
- if(range.s.c<0||range.e.c>=128||range.e.r-headerRow+1>MAX_ROWS||range.e.r>=1_048_576||headerRow-1<range.s.r||headerRow-1>=range.e.r)throw Error('Selected worksheet is empty or exceeds row/column limits.');
+ if(range.s.c<0||range.e.r>=1_048_576||headerRow-1<range.s.r||headerRow-1>=range.e.r)throw Error('Selected worksheet has no data below the header or an invalid range.');
  const width=range.e.c-range.s.c+1,count=range.e.r-headerRow+1;
- if(width<3||width*(count+1)>XLSX_LIMITS.cells)throw Error('Selected worksheet exceeds the 1,000,000-cell limit.');
+ if(range.e.c>=128)throw Error('Selected worksheet extends beyond column 128. Export only the needed columns.');
+ if(count>MAX_ROWS)throw Error('Selected worksheet has '+count.toLocaleString('en-IN')+' data rows; the limit is 50,000. Export a smaller complete comparison period.');
+ if(width<3)throw Error('Choose a worksheet with at least three columns: ID, date and amount.');
+ if(width*(count+1)>XLSX_LIMITS.cells)throw Error('Selected worksheet exceeds the 1,000,000-cell limit. Export only needed columns.');
  if(sheet['!merges']?.length||sheet['!rows']?.some((r,i)=>i>=headerRow-1&&(r?.hidden||r?.hpt===0||r?.hpx===0))||sheet['!cols']?.some(c=>c?.hidden||c?.width===0))throw Error('Merged cells, hidden rows or hidden columns are unsupported. Export visible, unmerged values.');
  const address=(r,c)=>XLSX.utils.encode_cell({r,c:range.s.c+c});
  const get=(r,c)=>sheet[address(r,c)];
@@ -220,7 +224,7 @@ function discoverXlsx(book,chosenSheet){
  const sheet=book.Sheets[name];
  if(!sheet?.['!ref'])return {sheets,sheet:name,reason:'Worksheet has no data.'};
  const range=XLSX.utils.decode_range(sheet['!ref']);
- if(range.e.c>=128)return {sheets,sheet:name,reason:'Worksheet exceeds the column limit.'};
+ if(range.e.c>=128)return {sheets,sheet:name,reason:'Worksheet extends beyond column 128. Export only the needed columns.'};
  // A short blank/title-only preamble is allowed, and disclosed in the UI.
  for(let row=range.s.r;row<=Math.min(range.e.r,19);row++){
   const cells=Array.from({length:range.e.c-range.s.c+1},(_,i)=>sheet[XLSX.utils.encode_cell({r:row,c:range.s.c+i})]);

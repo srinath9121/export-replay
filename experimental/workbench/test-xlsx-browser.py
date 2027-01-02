@@ -108,10 +108,16 @@ def exercise(browser,width):
     loc('#confirm-map').check();loc('#run').click()
     expect(loc('#precision-review')).to_be_visible();expect(loc('#precision-preview')).to_contain_text('99.98999999999999')
     expect(loc('#precision-preview')).to_contain_text('99.99');expect(loc('#results')).to_be_hidden()
+    proposed_value=loc('#precision-preview .precision-values > div:last-child b').first
+    assert proposed_value.inner_text()=='99.99'
+    assert proposed_value.bounding_box()['x']+proposed_value.bounding_box()['width']<=width
     with page.expect_download() as r:loc('#precision-download').click()
     proposed=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
     assert proposed==[{'cell':'Original / Invoices!D4','stored_amount':'99.98999999999999','approved_amount':'99.99'}]
+    loc('#precision-cancel').click();expect(loc('#precision-review')).to_be_hidden();expect(loc('#results')).to_be_hidden()
     loc('#run').click();expect(loc('#precision-review')).to_be_visible();expect(loc('#results')).to_be_hidden()
+    loc('#shared-basis').select_option('net');expect(loc('#precision-review')).to_be_hidden();expect(loc('#confirm-map')).not_to_be_checked()
+    loc('#shared-basis').select_option('gross');loc('#confirm-map').check();loc('#run').click();expect(loc('#precision-review')).to_be_visible()
     loc('#precision-approve').click();expect(loc('#results')).to_be_visible()
     expect(loc('#delta-total')).to_have_text('₹0.01');expect(loc('#precision-result-note')).to_contain_text('with your approval')
     loc('[data-tab="evidence"]').click()
