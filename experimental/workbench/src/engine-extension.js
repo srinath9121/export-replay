@@ -39,16 +39,16 @@ function compareMapped(SQL, sourceBuffer, reportBuffer, sourceMap, reportMap) {
  const report=mappedRows(reportBuffer,reportMap,'Report');
  return {result:compare(SQL,source,report,true),source,report,scoped};
 }
-async function fileRows(file,layout,map,role){
+async function fileRows(file,layout,map,role,precision){
  const bytes=await file.arrayBuffer();
- if(layout?.format==='xlsx')return mappedXlsxRows(await readXlsx(bytes),layout,map,role);
+ if(layout?.format==='xlsx')return mappedXlsxRows(await readXlsx(bytes),layout,map,role,precision);
  if(layout?.format!=='csv'&&layout!==undefined)throw Error('Unsupported file format.');
  return mappedRows(bytes,map,role);
 }
 const sqliteReady=initSqlJs({wasmBinary:sqliteWasmBytes});
 self.onmessage=async({data})=>{try{
  if(data.type==='xlsx-evidence'){
-   const result=evidenceWorkbook(data.rows,data.summary);self.postMessage({ok:true,result},[result]);return;
+   const result=evidenceWorkbook(data.rows,data.summary,data.precision);self.postMessage({ok:true,result},[result]);return;
  }
  if(data.type==='xlsx-discover'){
    const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:discoverXlsx(book,data.sheet)});return;
@@ -68,9 +68,11 @@ self.onmessage=async({data})=>{try{
    requireComparableBasis(data.sourceMap.basis,data.reportMap.basis);
    const scoped=Boolean(data.sourceMap.scope);
    if(scoped!==Boolean(data.reportMap.scope))throw Error('Choose a scope column in both files or neither.');
-   const source=await fileRows(data.source,data.layouts?.original,data.sourceMap,'Original');
-   const report=await fileRows(data.report,data.layouts?.report,data.reportMap,'Report');
-   const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts:data.layouts};
+   const precision=[];
+   const source=await fileRows(data.source,data.layouts?.original,data.sourceMap,'Original',precision);
+   const report=await fileRows(data.report,data.layouts?.report,data.reportMap,'Report',precision);
+   if(precision.length&&JSON.stringify(data.approvedPrecision)!==JSON.stringify(precision)){self.postMessage({ok:true,precisionReview:precision});return;}
+   const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts:data.layouts,precision};
    self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
  }
  if(data.type==='query'){self.postMessage({ok:true,result:inspectSQL(SQL,data.database,data.sql)});return;}

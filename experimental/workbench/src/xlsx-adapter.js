@@ -19,15 +19,35 @@ function decimalIdentity(token){
  if(stripped.length>15)return null;
  return (m[1]==='-'?'-':'')+stripped+'e'+(exponent-frac.length+digits.length-stripped.length);
 }
-function requireExactNumericXml(token){
- const raw=xmlValue(token).trim(),identity=decimalIdentity(raw);
- if(identity===null||!Number.isFinite(Number(raw))||identity!==decimalIdentity(String(Number(raw))))throw Error('XLSX numeric precision or formatting is unsupported. Export exact values as text.');
+// A raw decimal is authoritative; do not trust a rounded JavaScript Number.
+function exactNumeric(raw){
+ const identity=decimalIdentity(raw);
+ return identity!==null&&Number.isFinite(Number(raw))&&identity===decimalIdentity(String(Number(raw)));
 }
+function precisionError(location,raw){
+ throw Error(location+': '+raw+' has unsupported numeric precision. Export the exact value as text, or correct the amount in Excel.');
+}
+// Permit a narrow, explicit REVIEW of near-paisa artifacts in two-decimal amount
+// cells. This is not evidence of the intended value. Keep sub-paisa values and
+// near-exact values for binary-exact quarter-rupees blocked.
+function proposedPaisa(raw,cell){
+ if(!/^(?:0|#,##0)\.00$/.test(cell.z||'')||!/^\d{1,12}\.\d{3,20}$/.test(raw))return null;
+ const [whole,frac]=raw.split('.'),scale=10n**BigInt(frac.length),value=BigInt(whole+frac),unit=scale/100n;
+ const cents=(value+unit/2n)/unit,delta=value-cents*unit,absolute=delta<0n?-delta:delta;
+ if(!absolute||absolute*10000000000000000n>value*2n)return null;
+ const normalized=(cents/100n)+'.'+(cents%100n).toString().padStart(2,'0');
+ // Whole and quarter rupees are exactly representable in binary; do not
+ // treat extra digits around them as a decimal representation artifact.
+ if(paise(normalized)===null||cents%25n===0n)return null;
+ return normalized;
+}
+
 function xmlAttribute(attributes,name){
  const match=new RegExp('(?:^|\\s)'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')','i').exec(attributes);
  return match?xmlValue(match[1]??match[2]):null;
 }
 function validateWorksheetXml(content){
+ const numeric=new Map(),seen=new Set();
  // Explicitly refuse visibility settings that the parser may otherwise omit.
  for(const hit of content.matchAll(/<(?:[\w.-]+:)?(sheetFormatPr|row|col)\b([^>]*)>/gi)){
   const kind=hit[1].toLowerCase(),attrs=hit[2],zero=xmlAttribute(attrs,'zeroHeight');
@@ -35,11 +55,18 @@ function validateWorksheetXml(content){
   if((kind==='sheetformatpr'&&zero!==null&&!/^(?:0|false)$/i.test(zero))||(height!==null&&Number(height)===0)||(width!==null&&Number(width)===0))throw Error('XLSX zero-height rows or zero-width columns are unsupported. Unhide and export values.');
  }
  for(const hit of content.matchAll(/<(?:[\w.-]+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?c\s*>)/gi)){
-  const type=xmlAttribute(hit[1],'t'),body=hit[2]??'';
+  const type=xmlAttribute(hit[1],'t'),body=hit[2]??'',address=xmlAttribute(hit[1],'r');
+  if(!address||!/^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(address)||seen.has(address))zipError();
+  seen.add(address);
   if(type!==null&&type!=='n')continue;
   const raw=/<(?:[\w.-]+:)?v\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?v\s*>/i.exec(body);
-  if(raw&&raw[1].trim())requireExactNumericXml(raw[1]);
+  if(raw&&raw[1].trim()){
+   const token=xmlValue(raw[1]).trim();
+   if(token.length>256||!Number.isFinite(Number(token))||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i.test(token))zipError();
+   numeric.set(address,token);
+  }
  }
+ return numeric;
 }
 function calendarDateFormat(format){
  const clean=format.replace(/"[^"]*"|\\.|_.|\*./g,'').toLowerCase();
@@ -54,7 +81,7 @@ async function checkXlsxArchive(buffer){
  if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))zipError();
  const count=u16(end+10),size=u32(end+12),central=u32(end+16);
  if(!count||count>XLSX_LIMITS.entries||central+size!==end)zipError();
- const entries=[],names=new Set(),dec=new TextDecoder('utf-8',{fatal:true});let cursor=central,expanded=0;
+ const entries=[],names=new Set(),dec=new TextDecoder('utf-8',{fatal:true}),rawSheets=new Map();let workbookXml='',relationshipsXml='';let cursor=central,expanded=0;
  for(let n=0;n<count;n++){
   if(cursor+46>end||u32(cursor)!==0x02014b50)zipError();
   const flags=u16(cursor+8),method=u16(cursor+10),crc=u32(cursor+16),compressed=u32(cursor+20),length=u32(cursor+24),nl=u16(cursor+28),extra=u16(cursor+30),comment=u16(cursor+32),start=u32(cursor+42);
@@ -91,7 +118,9 @@ async function checkXlsxArchive(buffer){
    const content=dec.decode(xmlBytes);
    if(/_x[0-9a-f]{4}_/i.test(xmlValue(content)))throw Error('XLSX contains a potentially ambiguous OOXML escape sequence. Export values as CSV.');
    if(/<!\s*(?:DOCTYPE|ENTITY)\b|<!\[CDATA\[|\bTargetMode\s*=|vbaProject|<Override[^>]*macroEnabled/i.test(content))throw Error('Unsupported XML, macro or external link in XLSX.');
-   if(/^xl\/worksheets\/[^/]+\.xml$/i.test(e.name)||/<(?:[\w.-]+:)?worksheet\b/i.test(content))validateWorksheetXml(content);
+   if(/^xl\/worksheets\/[^/]+\.xml$/i.test(e.name)||/<(?:[\w.-]+:)?worksheet\b/i.test(content))rawSheets.set(e.name,validateWorksheetXml(content));
+   if(e.name==='xl/workbook.xml')workbookXml=content;
+   if(e.name==='xl/_rels/workbook.xml.rels')relationshipsXml=content;
    if(e.name==='[Content_Types].xml'){
     if(!content.includes('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'))zipError();
     // Every worksheet part must use the standard path covered by the XML preflight.
@@ -102,20 +131,47 @@ async function checkXlsxArchive(buffer){
    }
   }
  }
+ // Associate raw values using the actual workbook relationship, not sheet order.
+ const targets=new Map(),byName=new Map(),used=new Set();
+ for(const hit of relationshipsXml.matchAll(/<(?:[\w.-]+:)?Relationship\b([^>]*)>/g)){
+  const id=xmlAttribute(hit[1],'Id'),type=xmlAttribute(hit[1],'Type'),target=xmlAttribute(hit[1],'Target');
+  if(!id||targets.has(id))zipError();
+  targets.set(id,{type,target});
+ }
+ for(const hit of workbookXml.matchAll(/<(?:[\w.-]+:)?sheet\b([^>]*)>/g)){
+  const name=xmlAttribute(hit[1],'name'),id=xmlAttribute(hit[1],'r:id'),rel=targets.get(id);
+  if(!name||byName.has(name)||rel?.type!=='http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet'||!rel.target)zipError();
+  const path=rel.target.startsWith('/')?rel.target.slice(1):'xl/'+rel.target;
+  if(!rawSheets.has(path)||used.has(path))zipError();
+  used.add(path);byName.set(name,{id,values:rawSheets.get(path)});
+ }
+ if(!byName.size)zipError();
+ return byName;
 }
 async function readXlsx(buffer){
- await checkXlsxArchive(buffer);
+ const rawSheets=await checkXlsxArchive(buffer);
  const book=XLSX.read(new Uint8Array(buffer),{type:'array',cellFormula:true,cellNF:true,cellText:true,cellHTML:false,cellStyles:true,cellDates:false,sheetStubs:true});
  if(!book.SheetNames.length||book.SheetNames.length>128)throw Error('XLSX must contain 1–128 worksheets.');
+ if(book.SheetNames.length!==rawSheets.size||book.SheetNames.some((name,i)=>!rawSheets.has(name)||rawSheets.get(name).id!==book.Workbook?.Sheets?.[i]?.id))zipError();
+ book.replayRaw=rawSheets;
  return book;
 }
 function xlsxSheets(book){return book.SheetNames.map((name,i)=>({name,hidden:Boolean(book.Workbook?.Sheets?.[i]?.Hidden)}))}
 function blankCell(cell){return !cell||cell.t==='z'||cell.v===undefined||cell.v===null||cell.v===''}
-function xlsxCellValue(cell,kind,line,book){
+function xlsxCellValue(cell,kind,line,book,raw,location,review){
  if(cell?.f!==undefined||cell?.F!==undefined)throw Error('Formula in mapped field on worksheet row '+line+'. Export values only.');
+ if(raw!==undefined){
+  if(cell?.t!=='n'||!Number.isFinite(cell.v)||Number(raw)!==cell.v)precisionError(location,raw);
+  if(!exactNumeric(raw)){
+   const proposed=kind==='amount'&&review?proposedPaisa(raw,cell):null;
+   if(proposed===null)precisionError(location,raw);
+   review.push({location,raw,proposed});
+   return proposed;
+  }
+ }
  if(blankCell(cell))return '';
  if(cell.t==='s'||cell.t==='str')return String(cell.v);
- if(cell.t!=='n'||!Number.isFinite(cell.v))throw Error('Unsupported cell type on worksheet row '+line+'.');
+ if(cell.t!=='n'||!Number.isFinite(cell.v)||raw===undefined)throw Error('Unsupported cell type on worksheet row '+line+'.');
  if(kind==='date'){
   if(!calendarDateFormat(cell.z||'')||!Number.isInteger(cell.v)||cell.v===60&&!book.Workbook?.WBProps?.date1904)throw Error('Ambiguous Excel date on worksheet row '+line+'. Use an ISO date or a date-only cell.');
   const d=XLSX.SSF.parse_date_code(cell.v,{date1904:Boolean(book.Workbook?.WBProps?.date1904)});
@@ -142,10 +198,11 @@ function xlsxTable(book,layout){
  const width=range.e.c-range.s.c+1,count=range.e.r-headerRow+1;
  if(width<3||width*(count+1)>XLSX_LIMITS.cells)throw Error('Selected worksheet exceeds the 1,000,000-cell limit.');
  if(sheet['!merges']?.length||sheet['!rows']?.some((r,i)=>i>=headerRow-1&&(r?.hidden||r?.hpt===0||r?.hpx===0))||sheet['!cols']?.some(c=>c?.hidden||c?.width===0))throw Error('Merged cells, hidden rows or hidden columns are unsupported. Export visible, unmerged values.');
- const get=(r,c)=>sheet[XLSX.utils.encode_cell({r,c:range.s.c+c})];
+ const address=(r,c)=>XLSX.utils.encode_cell({r,c:range.s.c+c});
+ const get=(r,c)=>sheet[address(r,c)];
  const header=Array.from({length:width},(_,c)=>{const cell=get(headerRow-1,c);return cell?.t==='s'&&cell.f===undefined&&cell.F===undefined?String(cell.v):''});
  if(header.some(x=>!x.trim())||new Set(header).size!==header.length)throw Error('Worksheet headers must be non-empty unique text values.');
- return {header,count,get,first:headerRow,last:range.e.r};
+ return {header,count,get,address,first:headerRow,last:range.e.r};
 }
 function xlsxPreview(book,layout){
  const t=xlsxTable(book,layout),rows=[];
@@ -177,12 +234,15 @@ function discoverXlsx(book,chosenSheet){
  }
  return {sheets,sheet:name,reason:'Could not identify an unambiguous header. Choose its row and preview.'};
 }
-function mappedXlsxRows(book,layout,mapping,role){
+function mappedXlsxRows(book,layout,mapping,role,review){
  const t=xlsxTable(book,layout),names=['id','date','amount',...(mapping.scope?['scope']:[])],cols=names.map(k=>t.header.indexOf(mapping[k]));
  if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error(role+': confirm three distinct required columns and a separate optional scope.');
  const records=[];
  for(let r=t.first;r<=t.last;r++){
-  const line=r+1,values=cols.map((c,i)=>xlsxCellValue(t.get(r,c),names[i],line,book));
+  const line=r+1,values=cols.map((c,i)=>{
+   const addr=t.address(r,c),raw=book.replayRaw?.get(layout.sheet)?.values.get(addr);
+   return xlsxCellValue(t.get(r,c),names[i],line,book,raw,role+' / '+layout.sheet+'!'+addr,review);
+  });
   records.push({line,fields:values});
  }
  return mapRecords(names.map(k=>mapping[k]),records,mapping,role);

@@ -15,7 +15,8 @@ url='http://127.0.0.1:8767/workbench-preview.html'
 def workbook(amount,formula=False,multiple=True):
     w=Workbook();s=w.active;s.title='Invoices';s.append(['Monthly sales']);s.append(['supplier_id','invoice_id','invoice_date','invoice_amount'])
     s.append(['SUP-A','0007','2026-12-08',118]);s.append(['SUP-B','0007','2026-12-08', '=1+1' if formula else amount])
-    if multiple:w.create_sheet('Other').append(['Not selected'])
+    s['D4'].number_format='0.00'
+    if multiple:w.create_sheet('Other').append(['Not selected',99.99])
     b=io.BytesIO();w.save(b);return b.getvalue()
 def payload(name,data):return {'name':name,'mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','buffer':data}
 def exercise(browser,width):
@@ -83,6 +84,32 @@ def exercise(browser,width):
     with page.expect_download() as r:loc('#download-top').click()
     mixed=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
     assert mixed[0]['original_lines']=='4' and mixed[0]['report_lines']=='3' and mixed[0]['original_sheet']=='Invoices' and mixed[0]['report_sheet']==''
+    # Native Excel 99.99 may be stored as 99.98999999999999; require
+    # explicit approval, then still detect the genuine one-paisa difference.
+    page.reload()
+    for role,amount in [('original',99.99),('report',100.00)]:
+        loc('#'+role+'-file').set_input_files(payload(role+'.xlsx',workbook(amount,multiple=False)))
+    expect(loc('#mapping')).to_be_visible()
+    for role in ['original','report']:
+        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+    loc('#confirm-map').check();loc('#run').click()
+    expect(loc('#precision-review')).to_be_visible();expect(loc('#precision-preview')).to_contain_text('99.98999999999999')
+    expect(loc('#precision-preview')).to_contain_text('99.99');expect(loc('#results')).to_be_hidden()
+    with page.expect_download() as r:loc('#precision-download').click()
+    proposed=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
+    assert proposed==[{'cell':'Original / Invoices!D4','stored_amount':'99.98999999999999','approved_amount':'99.99'}]
+    loc('#run').click();expect(loc('#precision-review')).to_be_visible();expect(loc('#results')).to_be_hidden()
+    loc('#precision-approve').click();expect(loc('#results')).to_be_visible()
+    expect(loc('#delta-total')).to_have_text('₹0.01');expect(loc('#precision-result-note')).to_contain_text('with your approval')
+    loc('[data-tab="evidence"]').click()
+    with page.expect_download() as x:loc('#download-xlsx').click()
+    report=load_workbook(io.BytesIO(x.value.path().read_bytes()),read_only=True,data_only=False)
+    assert list(report['Amount adjustments'].values)[1]==('Original / Invoices!D4','99.98999999999999','99.99')
+    assert dict(report['Summary'].values)['Approved amount adjustments']=='1'
+    report.close()
+    loc('#edit-files').click()
+    loc('#original-basis').select_option('untaxed')
+    expect(loc('#precision-review')).to_be_hidden()
     assert not errors,errors
     if width<820:assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     print(f'XLSX Chromium {width}px: selection, recipe roundtrip, worksheet-row evidence, exact paisa, formula refusal and egress passed')

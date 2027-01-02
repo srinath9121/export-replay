@@ -17,4 +17,7 @@ assert.equal(XLSX.read(write([headers],[['Field','Value'],['Verdict','PASS']])).
 assert.throws(()=>write([headers,rows[1].map((x,i)=>i===9?'1.2':x)],summary),/integer/);
 assert.throws(()=>write([headers,rows[1].map((x,i)=>i===0?'_x0037_':x)],summary),/escape/i);
 assert.throws(()=>write([headers,rows[1].map((x,i)=>i===0?'a'.repeat(32768):x)],summary),/text limits/);
+const adjusted=XLSX.read(write(rows,summary,[['cell','stored_amount','approved_amount'],['Original / Invoices!D3','99.98999999999999','99.99']]));
+assert.equal(adjusted.Sheets['Amount adjustments'].B2.v,'99.98999999999999');
+assert.equal(adjusted.Sheets['Amount adjustments'].B2.t,'s');
 console.log('XLSX evidence roundtrip, exact large amounts, literal formula-looking text, no findings and invalid values passed.');
