@@ -32,10 +32,13 @@ def exercise(browser,width):
         expect(loc('#'+role+'-workbook')).to_be_visible()
         loc('#'+role+'-sheet').select_option('Invoices')
         expect(loc('#'+role+'-preview')).to_contain_text('SUP-B')
+    expect(loc('#step-files')).to_have_attribute('aria-current','step')
+    assert loc('#original-file').bounding_box()['y'] < loc('#use-example').bounding_box()['y']
     # On ordinary workbooks, no sheet selection or preview clicks are required.
     for role,amount in [('original',500.01),('report',500.02)]:
         loc('#'+role+'-file').set_input_files(payload(role+'.xlsx',workbook(amount,multiple=False)))
     expect(loc('#mapping')).to_be_visible()
+    expect(loc('#step-columns')).to_have_attribute('aria-current','step')
     for role in ['original','report']:
         expect(loc('#'+role+'-meta')).to_contain_text('2 rows')
         expect(loc('#'+role+'-meta')).to_contain_text('Header row 2 (1 earlier rows excluded)')

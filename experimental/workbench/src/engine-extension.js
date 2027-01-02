@@ -51,7 +51,7 @@ self.onmessage=async({data})=>{try{
    const result=evidenceWorkbook(data.rows,data.summary,data.precision);self.postMessage({ok:true,result},[result]);return;
  }
  if(data.type==='xlsx-discover'){
-   const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:discoverXlsx(book,data.sheet)});return;
+   self.postMessage({progress:'Checking Excel file…'});const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({progress:'Finding rows and columns…'});self.postMessage({ok:true,result:discoverXlsx(book,data.sheet)});return;
  }
  if(data.type==='xlsx-list'){
    const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:xlsxSheets(book)});return;
@@ -60,7 +60,7 @@ self.onmessage=async({data})=>{try{
    const result=xlsxPreview(await readXlsx(await data.file.arrayBuffer()),data.layout);self.postMessage({ok:true,result});return;
  }
  if(data.type==='inspect'){
-   const {header,records}=csvRecords(await data.file.arrayBuffer(),data.role);
+   self.postMessage({progress:'Reading rows and columns…'});const {header,records}=csvRecords(await data.file.arrayBuffer(),data.role);
    self.postMessage({ok:true,result:{header,rows:records.slice(0,5),count:records.length}});return;
  }
  const SQL=await sqliteReady;
@@ -69,9 +69,12 @@ self.onmessage=async({data})=>{try{
    const scoped=Boolean(data.sourceMap.scope);
    if(scoped!==Boolean(data.reportMap.scope))throw Error('Choose a scope column in both files or neither.');
    const precision=[];
+   self.postMessage({progress:'Checking original file…'});
    const source=await fileRows(data.source,data.layouts?.original,data.sourceMap,'Original',precision);
+   self.postMessage({progress:'Checking report file…'});
    const report=await fileRows(data.report,data.layouts?.report,data.reportMap,'Report',precision);
    if(precision.length&&JSON.stringify(data.approvedPrecision)!==JSON.stringify(precision)){self.postMessage({ok:true,precisionReview:precision});return;}
+   self.postMessage({progress:'Matching records and amounts…'});
    const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts:data.layouts,precision};
    self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
  }

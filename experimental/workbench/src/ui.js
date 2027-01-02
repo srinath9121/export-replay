@@ -9,13 +9,13 @@ let input={original:null,report:null}, metadata={original:null,report:null}, ver
 let workerSource=$('worker-source').textContent;
 let mappingPast=[],mappingFuture=[],mappingCurrent=null,reviewPast=[],reviewFuture=[];
 const clearResultIds=['file-label','verdict','verdict-note','source-total','report-total','delta-total','finding-count','finding-detail','source-count','report-count','status-footer','source-mapped','report-mapped','record-detail','result-rows','review-list','review-progress','evidence-description','evidence-rows','query-choice','verified-sql','query-result','query-status','download-status'];
-function job(data,ms=25000){
+function job(data,ms=25000,onProgress=()=>{}){
  return new Promise((resolve,reject)=>{
   const u=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));let w;
   try { w=new Worker(u) }catch(e){URL.revokeObjectURL(u);reject(e);return}
   let finished=false; const finish=(err,result)=>{if(finished)return;finished=true;clearTimeout(timer);w.terminate();URL.revokeObjectURL(u);err?reject(err):resolve(result)};
   const timer=setTimeout(()=>finish(Error('Operation timed out. Try a smaller file or query.')),ms);
-  w.onmessage=e=>e.data.ok?finish(null,e.data):finish(Error(e.data.error));
+  w.onmessage=e=>{if(e.data.progress){onProgress(e.data.progress);return}e.data.ok?finish(null,e.data):finish(Error(e.data.error))};
   w.onerror=e=>finish(Error(e.message||'Local worker failed.'));
   w.postMessage(data);
  });
@@ -44,6 +44,7 @@ function getMap(role){return Object.fromEntries([...fields,'basis'].map(f=>[f,$(
 function mappingValid(){const a=getMap('original'),b=getMap('report');return Boolean(a.scope)===Boolean(b.scope)&&[a,b].every(m=>{const vals=[m.id,m.date,m.amount,...(m.scope?[m.scope]:[])];return vals.every(Boolean)&&new Set(vals).size===vals.length})}
 function updateRun(){
  const ready=!loadingRecipe&&!!(metadata.original&&metadata.report),valid=ready&&mappingValid();
+ for(const [id,active] of [['step-files',!ready],['step-columns',ready]]){if(active)$(id).setAttribute('aria-current','step');else $(id).removeAttribute('aria-current')}
  const originalBasis=$('original-basis').value,reportBasis=$('report-basis').value;
  const originalKnown=Object.hasOwn(AMOUNT_BASES,originalBasis),reportKnown=Object.hasOwn(AMOUNT_BASES,reportBasis);
  let comparable=false;try{requireComparableBasis(originalBasis,reportBasis);comparable=true}catch{}
@@ -149,13 +150,13 @@ async function setFile(role,file,sample=false){
   if(file.size>MAX_BYTES){$(role+'-meta').textContent='File exceeds 5 MB. This draft does not accept larger files.';input[role]=null;error('Choose a file up to 5,000,000 bytes.');return;}
   try {
    if(/\.xlsx$/i.test(file.name)){
-    const {result}=await job({type:'xlsx-discover',file,role});
+    const {result}=await job({type:'xlsx-discover',file,role},25000,stage=>{if(v===versions[role])$(role+'-meta').textContent=file.name+' · '+stage});
     if(v!==versions[role])return;
     showDiscovery(role,file,result);
     return;
    }
    if(!/\.csv$/i.test(file.name))throw Error('Choose a .csv or .xlsx file.');
-   const {result}=await job({type:'inspect',file,role});
+   const {result}=await job({type:'inspect',file,role},25000,stage=>{if(v===versions[role])$(role+'-meta').textContent=file.name+' · '+stage});
    if(v!==versions[role])return;
    metadata[role]={...result,layout:{format:'csv'}};$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
    table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);updateMap();
@@ -217,7 +218,7 @@ $('run').addEventListener('click',()=>runComparison());
 $('precision-approve').onclick=()=>{if(pendingPrecision)runComparison(pendingPrecision)};
 async function runComparison(approvedPrecision){if($('run').disabled)return;error();if(!validateComparison())return;working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).disabled=true;$('confirm-map').disabled=true;
 try{
- const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts(),approvedPrecision},40000);if(r.precisionReview){showPrecision(r.precisionReview);return}initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
+ const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts(),approvedPrecision},40000,stage=>{$('busy').textContent=stage});if(r.precisionReview){showPrecision(r.precisionReview);return}initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
 }catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=false;$('use-example').disabled=false;$('use-invoice-example').disabled=false;for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).disabled=false;$('confirm-map').disabled=false;updateRun()}}
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
 function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}

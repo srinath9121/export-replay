@@ -108,3 +108,5 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 .map-table select[aria-invalid="true"]{border:2px solid var(--red);background:var(--red-bg)}#basis-status.basis-required{color:var(--red);font-weight:600}
 
 #confirm-map[aria-invalid="true"]{outline:2px solid var(--red);outline-offset:2px} .checkline:has(#confirm-map[aria-invalid="true"]){color:var(--red)}
+
+.stepbar [aria-current="step"]{color:var(--green);font-weight:700}.sample-secondary{margin-top:8px;gap:4px 14px}.sample-secondary button{padding:4px 0;min-height:44px;color:var(--green);font-weight:400}.sample-secondary button span{font-size:12px;font-weight:500}.sample-secondary .sample-icon{width:15px;height:15px}@media(max-width:430px){.sample-secondary button{flex:0 1 auto;justify-content:flex-start;padding:4px 0}}
