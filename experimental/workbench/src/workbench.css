@@ -104,3 +104,7 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 .workbook-options{display:block}.workbook-options summary{cursor:pointer;color:var(--green);font-size:12px;font-weight:600;padding:4px 0}.workbook-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:8px}
 
 .file-preview-details summary{color:var(--green);font-size:12px;font-weight:600;cursor:pointer;padding:5px 0}.file-preview-details .ledger{margin-top:6px}
+
+.map-table select[aria-invalid="true"]{border:2px solid var(--red);background:var(--red-bg)}#basis-status.basis-required{color:var(--red);font-weight:600}
+
+#confirm-map[aria-invalid="true"]{outline:2px solid var(--red);outline-offset:2px} .checkline:has(#confirm-map[aria-invalid="true"]){color:var(--red)}
