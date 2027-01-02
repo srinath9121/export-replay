@@ -56,12 +56,13 @@ def exercise(browser,width):
     with page.expect_download() as r:loc('#recipe-save').click()
     recipe=r.value.path().read_bytes();assert json.loads(recipe)['version']==2
     loc('#run').click();expect(loc('#results')).to_be_visible();expect(loc('#delta-total')).to_have_text('₹0.01');expect(loc('#file-label')).to_contain_text('Invoices')
+    loc('#download-summary').click()
     with page.expect_download() as r:loc('#download-top').click()
     result=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
     assert len(result)==1 and result[0]['original_lines']=='4' and result[0]['report_lines']=='4'
     assert result[0]['difference_paise']=='1' and result[0]['original_sheet']==result[0]['report_sheet']=='Invoices'
-    loc('[data-tab="evidence"]').click()
-    with page.expect_download() as x:loc('#download-xlsx').click()
+    loc('#download-summary').click()
+    with page.expect_download() as x:loc('#download-top-xlsx').click()
     report=load_workbook(io.BytesIO(x.value.path().read_bytes()),read_only=True,data_only=False)
     assert report.sheetnames==['Summary','Findings']
     summary=dict(report['Summary'].values)
@@ -90,6 +91,7 @@ def exercise(browser,width):
         loc('#'+role+'-scope').select_option('supplier_id')
     loc('#shared-basis').select_option('gross')
     loc('#confirm-map').check();loc('#run').click();expect(loc('#delta-total')).to_have_text('₹0.01')
+    loc('#download-summary').click()
     with page.expect_download() as r:loc('#download-top').click()
     mixed=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
     assert mixed[0]['original_lines']=='4' and mixed[0]['report_lines']=='3' and mixed[0]['original_sheet']=='Invoices' and mixed[0]['report_sheet']==''

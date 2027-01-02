@@ -55,6 +55,7 @@ function renderMappingSummary(){
 function mappingValid(){const a=getMap('original'),b=getMap('report');return Boolean(a.scope)===Boolean(b.scope)&&[a,b].every(m=>{const vals=[m.id,m.date,m.amount,...(m.scope?[m.scope]:[])];return vals.every(Boolean)&&new Set(vals).size===vals.length})}
 function updateRun(){
  const ready=!loadingRecipe&&!!(metadata.original&&metadata.report),valid=ready&&mappingValid();
+ $('recipe-panel').hidden=!(metadata.original&&metadata.report);
  for(const [id,active] of [['step-files',!ready],['step-columns',ready]]){if(active)$(id).setAttribute('aria-current','step');else $(id).removeAttribute('aria-current')}
  const basis=$('shared-basis').value,comparable=Object.hasOwn(AMOUNT_BASES,basis);
  $('shared-basis').setAttribute('aria-invalid',String(ready&&!comparable));
@@ -228,7 +229,7 @@ try{
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
 function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}
 function initResults(r){
- session=r;reviewed.clear();reviewPast=[];reviewFuture=[];updateReviewHistory();findings=r.result.findings.map((f,i)=>({...f,key:'f'+i}));
+ session=r;$('download-menu').open=false;reviewed.clear();reviewPast=[];reviewFuture=[];updateReviewHistory();findings=r.result.findings.map((f,i)=>({...f,key:'f'+i}));
  const sm=group(r.source),rm=group(r.report),fm=new Map();for(const f of findings){if(!fm.has(f.id))fm.set(f.id,[]);fm.get(f.id).push(f)}
  records=[...new Set([...sm.keys(),...rm.keys()])].map(id=>{let source=sm.get(id)||[],report=rm.get(id)||[];return{id,source,report,findings:fm.get(id)||[],impact:total(report)-total(source)}});
  const {verdict,totals,counts}=r.result;const affected=records.filter(x=>x.findings.length).length;
@@ -317,12 +318,12 @@ function evidenceRows(){const rows=[['record_id','finding','role','original_file
 }
 function download(){if(!session)return;const rows=evidenceRows();
  const u=URL.createObjectURL(new Blob(['\uFEFF'+rows.map((row,i)=>row.map((value,j)=>csvCell(value,i>0&&j>=7&&j<=9)).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=u;a.download='export-replay-findings.csv';a.hidden=true;document.body.append(a);a.click();a.remove();$('download-status').textContent='Report prepared ('+findings.length+' findings). Amounts are counted once per record. Check your downloads.'+(session.precision?.length?' Also download the approved amount adjustments.':'');setTimeout(()=>URL.revokeObjectURL(u),10000)}
-$('download-top').onclick=$('download-evidence').onclick=download;
+$('download-top').onclick=()=>{$('download-menu').open=false;download()};$('download-evidence').onclick=download;
 async function downloadXlsx(){
  if(!session||$('download-xlsx').disabled)return;
  const snapshot=session,rows=evidenceRows(),{verdict,totals}=snapshot.result;
  const summary=[['Field','Value'],['Verdict',verdict],['Amount meaning',AMOUNT_BASES[getMap('original').basis]],['Original file',input.original.name],['Original worksheet',snapshot.layouts?.original?.sheet??'CSV'],['Report file',input.report.name],['Report worksheet',snapshot.layouts?.report?.sheet??'CSV'],['Original rows',String(totals.source.count)],['Report rows',String(totals.report.count)],['Original total (paise)',String(totals.source.total??'Not available')],['Report total (paise)',String(totals.report.total??'Not available')],['Net difference (paise)',totals.source.total===null||totals.report.total===null?'Not available':String(totals.report.total-totals.source.total)],['Findings',String(findings.length)],['Reviewed',String(reviewed.size)],['Note','Amounts are integer paise; more than 15 digits remain exact text. Each record difference appears only once. Reviewed does not mean corrected.']];
- $('download-xlsx').disabled=true;$('download-status').textContent='Preparing Excel report locally…';
+ $('download-xlsx').disabled=$('download-top-xlsx').disabled=true;$('download-summary').textContent='Preparing Excel…';$('download-status').textContent='Preparing Excel report locally…';
  try{
   if(snapshot.precision?.length)summary.push(['Approved amount adjustments',String(snapshot.precision.length)]);
   const {result}=await job({type:'xlsx-evidence',rows,summary,precision:snapshot.precision?.length?precisionRows(snapshot.precision):[]},40000);
@@ -331,9 +332,9 @@ async function downloadXlsx(){
   a.href=u;a.download='export-replay-findings.xlsx';a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
   $('download-status').textContent='Excel report prepared. Check your downloads.';
  }catch(e){if(session===snapshot)$('download-status').textContent=e.message}
- finally{$('download-xlsx').disabled=false}
+ finally{$('download-xlsx').disabled=$('download-top-xlsx').disabled=false;$('download-summary').textContent='Download report ↓'}
 }
-$('download-xlsx').onclick=downloadXlsx;
+$('download-xlsx').onclick=downloadXlsx;$('download-top-xlsx').onclick=()=>{$('download-menu').open=false;downloadXlsx()};
 function chooseQuery(){if(!session)return;const q=session.result.queries[Number($('query-choice').value)];$('verified-sql').textContent=q.sql;$('query').value=q.sql}
 $('query-choice').onchange=chooseQuery;
 $('run-query').onclick=async()=>{if(!session)return;const now=++queryEpoch;$('run-query').disabled=true;$('query-status').textContent='Running locally…';$('query-result').replaceChildren();try{const r=await job({type:'query',database:session.result.database,sql:$('query').value},7000);if(now!==queryEpoch)return;table($('query-result'),r.result.columns,r.result.values.map(row=>row.map(v=>v===null?'NULL':String(v))));$('query-status').textContent=r.result.values.length+' rows'+(r.result.truncated?' (first 100)':'');}catch(e){if(now===queryEpoch)$('query-status').textContent=e.message}finally{$('run-query').disabled=false}};
