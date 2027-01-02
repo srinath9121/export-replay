@@ -40,7 +40,8 @@ def exercise(browser,width):
         expect(loc('#'+role+'-meta')).to_contain_text('Header row 2 (1 earlier rows excluded)')
         expect(loc('#'+role+'-sheet-preview')).to_be_hidden()
         expect(loc('#'+role+'-preview')).to_contain_text('SUP-B')
-    expect(loc('#run')).to_be_disabled()
+    expect(loc('#run')).to_be_enabled()
+    loc('#run').click();expect(loc('#original-basis')).to_have_attribute('aria-invalid','true');expect(loc('#results')).to_be_hidden()
     # Re-select a multi-sheet file: choose one worksheet, but do not click preview.
     choose('original',workbook(500.01));expect(loc('#mapping')).to_be_visible()
     for role in ['original','report']:
@@ -67,7 +68,7 @@ def exercise(browser,width):
 
     page.reload();choose('original',workbook(500.01));choose('report',workbook(500.02))
     loc('#recipe-file').set_input_files({'name':'setup.json','mimeType':'application/json','buffer':recipe})
-    expect(loc('#recipe-status')).to_contain_text('Recipe loaded');expect(loc('#run')).to_be_disabled()
+    expect(loc('#recipe-status')).to_contain_text('Recipe loaded');expect(loc('#run')).to_be_enabled()
     loc('#confirm-map').check();loc('#run').click();expect(loc('#delta-total')).to_have_text('₹0.01')
     loc('#edit-files').click();choose('report',workbook(500.02,formula=True))
     for role in ['original','report']:
