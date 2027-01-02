@@ -104,5 +104,19 @@ const map=(csv,mapping=m)=>e.mappedRows(toBytes(csv),mapping,'test');
  assert.equal(cells[1][0],JSON.stringify(['=supplier','+1042']));
  assert.equal(cells[1][9],'1');
 
+ // Harmless formula-like strings, including Unicode variants, stay text in evidence CSV.
+ const cell=vm.runInNewContext(exportCode+'\ncsvCell');
+ for(const value of ['=1+1','+1+1','-1+1','@SUM(1,1)','＝1+1','＋1+1','－1+1','＠SUM(1,1)','\t=1+1','\r=1+1','\n=1+1','  =1+1']){
+   assert.equal(e.parseCSV(cell(value))[0].fields[0],"'"+value,'Unsafe spreadsheet prefix: '+JSON.stringify(value));
+ }
+ assert.equal(e.parseCSV(cell('A,"=1+1"'))[0].fields[0],'A,"=1+1"','Quoted content cannot create another cell');
+ assert.equal(e.parseCSV(cell('-25',true))[0].fields[0],'-25','Validated negative paise remains numeric');
+ // Arbitrary queries cannot alter the verified snapshot even with leading WITH.
+ const before=Buffer.from(x.database);
+ assert.throws(()=>e.inspectSQL(SQL,x.database,'WITH c AS (SELECT 1) DELETE FROM source'),/readonly|read.only/i);
+ assert.throws(()=>e.inspectSQL(SQL,x.database,'SELECT 1; SELECT 2'),/Only one query/);
+ assert.equal(e.inspectSQL(SQL,x.database,'WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<101) SELECT x FROM n').values.length,100);
+ assert.deepEqual(Buffer.from(x.database),before,'SQL editor must not mutate verified snapshot');
+
  console.log('All engine assertions passed. 10,000-row fixture fell through to FAIL with equal totals; '+Math.round(performance.now()-start)+'ms on cloud CPU (not user hardware).');
 })();
