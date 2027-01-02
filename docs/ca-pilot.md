@@ -45,6 +45,6 @@ Record role, device/browser, task duration, mapping errors, result accuracy, fri
 
 - Physical Android/iOS: verify native file picker, comparison, download and opening the saved CSV. Desktop viewport testing is not a substitute.
 - Test with three independent practitioners; one actual anonymized paired export only after consent and scope agreement. No claim of time saved or demand before evidence.
-- If recurring format problems dominate, prioritize safe import/mapping presets. Add XLSX only if actual input files justify it; preserve exact text IDs and dates. Do not treat raw multi-line invoices or settlement exports as one-row-per-ID.
+- If recurring format problems dominate, prioritize safe import/mapping presets. XLSX is now available in the test build; validate real workbook layouts and constraints before broadening supported formats. Preserve exact text IDs and dates. Do not treat raw multi-line invoices or settlement exports as one-row-per-ID.
 - Do not add paid entitlements until there is documented willingness to pay, an agreed limit and a viable payment/entitlement model. Do not upload financial CSVs to a payment service or model.
 - Optional SLM only after deterministic mapping fails on a measured set; suggestions must be confirmed and never perform reconciliation arithmetic.
