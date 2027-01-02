@@ -79,7 +79,7 @@ python -m http.server 8767 --directory experimental/workbench
 
 Open `http://127.0.0.1:8767`. Choose the sample or the provided [original CSV](experimental/workbench/fixtures/original.csv) and [report CSV](experimental/workbench/fixtures/report.csv), confirm columns, and compare. The fixture produces three findings and a ₹0.01 total difference.
 
-The current test limit is 5,000,000 bytes and up to 50,000 rows per file. There is no payment system, Excel importer, local AI model or persistent history in this workbench. Synthetic parity, capacity and scoped security checks are recorded in the workbench instructions. Use synthetic or non-sensitive files until native mobile checks and independent real-user validation are complete.
+The current test limit is 5,000,000 bytes and up to 50,000 rows per file. The workbench can explicitly download or load a versioned mapping recipe (column headers, confirmed amount basis and mapping rules; no transactions or filenames). Changed headers block reuse, and confirmation is required for every new file pair. No payment system, Excel importer, local AI model or persistent transaction history is included. Synthetic parity, capacity and scoped security checks are recorded in the workbench instructions. Use synthetic or non-sensitive files until native mobile checks and independent real-user validation are complete.
 
 ### Python core
 

@@ -7,9 +7,9 @@ src = ROOT / "src"
 vendor = ROOT / "vendor"
 worker = "\n".join(p.read_text(encoding="utf-8") for p in (
     vendor / "sql-wasm.js", vendor / "sql-wasm-bytes.js",
-    src / "engine.js", src / "engine-extension.js",
+    src / "recipe.js", src / "engine.js", src / "engine-extension.js",
 ))
-ui = (src / "ui.js").read_text(encoding="utf-8")
+ui = "\n".join(p.read_text(encoding="utf-8") for p in (src / "recipe.js", src / "ui.js"))
 if "</script" in worker.lower() or "</script" in ui.lower():
     raise ValueError("Unexpected script delimiter in bundled source")
 style = (src / "workbench.css").read_text(encoding="utf-8")

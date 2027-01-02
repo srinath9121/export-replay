@@ -45,6 +45,7 @@ self.onmessage=async({data})=>{try{
  }
  const SQL=await sqliteReady;
  if(data.type==='compare'){
+   requireComparableBasis(data.sourceMap.basis,data.reportMap.basis);
    const comparison=compareMapped(SQL,await data.source.arrayBuffer(),await data.report.arrayBuffer(),data.sourceMap,data.reportMap);
    self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
  }

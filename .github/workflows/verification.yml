@@ -23,6 +23,8 @@ jobs:
         run: python -m unittest discover -v
       - name: Verify browser SQLite engine and evidence export
         run: node experimental/workbench/test-engine.cjs
+      - name: Verify recipe validation and amount basis
+        run: node experimental/workbench/test-recipe.cjs
       - name: Verify Python/browser parity and exact size limits
         run: node experimental/workbench/test-parity.cjs
       - name: Verify generated artifacts are reproducible
