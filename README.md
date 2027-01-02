@@ -55,7 +55,7 @@ Export Replay checks comparable records; it is not a tax-filing certification, c
 
 ### Experimental browser-local workbench
 
-[Workbench source and instructions](experimental/workbench/README.md) · [Standalone HTML](experimental/workbench/index.html)
+[Synthetic CA pilot and expected findings](docs/ca-pilot.md) · [Workbench source and instructions](experimental/workbench/README.md) · [Standalone HTML](experimental/workbench/index.html)
 
 The experimental workbench is separate from the public sample demo. [Open the hosted experimental preview](https://export-replay.vercel.app/workbench-preview.html) using fictional or non-sensitive CSVs. It makes the comparison directly in the browser instead of uploading CSVs to the sample API.
 
@@ -65,7 +65,7 @@ The experimental workbench is separate from the public sample demo. [Open the ho
 
 | Stage | Implementation |
 | --- | --- |
-| Select and map files | Two UTF-8 CSVs, explicit ID/date/INR amount selection and confirmation |
+| Select and map files | Two UTF-8 CSVs, explicit ID/date/INR amount selection, optional supplier/branch scope, and confirmation |
 | Reconcile | Time-bounded Web Worker, bundled sql.js 1.13.0 (SQLite WASM), exact IDs and integer-paise amounts |
 | Inspect | Comparison, search/filter/sort, source-line evidence and manual review |
 | Correct or revisit | Undo/redo for mapping and review decisions; changed inputs invalidate old results and require confirmation |
@@ -79,7 +79,7 @@ python -m http.server 8767 --directory experimental/workbench
 
 Open `http://127.0.0.1:8767`. Choose the sample or the provided [original CSV](experimental/workbench/fixtures/original.csv) and [report CSV](experimental/workbench/fixtures/report.csv), confirm columns, and compare. The fixture produces three findings and a ₹0.01 total difference.
 
-The current test limit is 5,000,000 bytes and up to 50,000 rows per file. There is no payment system, Excel importer, local AI model or persistent history in this workbench. Use synthetic data until security, accessibility, mobile download and Python/browser parity checks are complete.
+The current test limit is 5,000,000 bytes and up to 50,000 rows per file. There is no payment system, Excel importer, local AI model or persistent history in this workbench. Synthetic parity, capacity and scoped security checks are recorded in the workbench instructions. Use synthetic or non-sensitive files until native mobile checks and independent real-user validation are complete.
 
 ### Python core
 

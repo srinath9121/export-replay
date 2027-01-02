@@ -73,3 +73,19 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 #home{background:#f6f3e9}
 #home .intro-proof{background:#fffdf6}
 @media(max-width:820px){body:has(#home:not([hidden])) .mast{height:65px}body:has(#home:not([hidden])) .mast .wrap{grid-template-columns:1fr auto;gap:9px}body:has(#home:not([hidden])) .mast .brand{font-size:16px}body:has(#home:not([hidden])) .mast .navbar{gap:15px}body:has(#home:not([hidden])) .mast .nav{font-size:13px}}
+
+/* Phone-size workspaces: keep wide ledger contents inside their own scroller. */
+@media(max-width:820px){
+  .comparison,.file-previews,.editor{grid-template-columns:minmax(0,1fr)}
+  .comparison>div,.comparison .details,.editor>div{min-width:0}
+  .comparison .ledger{max-width:100%}
+  .pagination{flex-wrap:wrap}
+  .page button,.page input[type=file],.page select,.table-controls input,
+  .mapping .history-controls button,.file-summary .history-controls .secondary,
+  .review-item .review-action,.pagination button,.tab{min-height:44px}
+  .mast .nav{min-width:44px}
+  .mapping .checkline{min-height:44px;padding:6px 0}
+  .input-pane input[type=file]::file-selector-button{min-height:44px}
+  #restart{min-height:44px}
+  .details h3{overflow-wrap:anywhere}
+}

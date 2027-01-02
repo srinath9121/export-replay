@@ -14,7 +14,12 @@ class WorkbenchHostingTests(unittest.TestCase):
         hosted = (ROOT / "vercel-demo/public/workbench-preview.html").read_bytes()
         self.assertEqual(local, hosted)
         config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-        base, preview = config["headers"]
+        base, preview, *sample_downloads = config["headers"]
+        self.assertEqual({entry["source"] for entry in sample_downloads},
+                         {"/samples/ca-pilot-original.csv", "/samples/ca-pilot-report.csv"})
+        for entry in sample_downloads:
+            name = entry["source"].split("/")[-1]
+            self.assertEqual(entry["headers"], [{"key": "Content-Disposition", "value": f'attachment; filename="{name}"'}])
         self.assertEqual(base["source"], r"/((?!workbench-preview\.html$).*)")
         self.assertEqual(preview["source"], "/workbench-preview.html")
         headers = {x["key"]: x["value"] for x in preview["headers"]}
