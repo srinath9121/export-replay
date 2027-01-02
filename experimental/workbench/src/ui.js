@@ -49,11 +49,12 @@ function updateRun(){
  $('recipe-save').disabled=working||!valid||!comparable||!$('confirm-map').checked;
  $('recipe-load').disabled=working||!ready;
 }
+function currentLayouts(){return Object.fromEntries(roles.map(role=>[role,metadata[role].layout??{format:'csv'}]))}
 function currentHeaders(){return Object.fromEntries(roles.map(role=>[role,metadata[role].header]))}
 $('recipe-save').onclick=()=>{
  if($('recipe-save').disabled)return;
  try{
-  const text=JSON.stringify(createRecipe(currentHeaders(),snapshotMapping()),null,2);
+  const text=JSON.stringify(createRecipe(currentHeaders(),snapshotMapping(),currentLayouts()),null,2);
   const blob=new Blob([text],{type:'application/json'});
   if(blob.size>RECIPE_LIMIT)throw Error('Recipe metadata exceeds 64 KB; cannot save this setup.');
   const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='export-replay-recipe.json';a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
@@ -74,7 +75,7 @@ $('recipe-file').onchange=async event=>{
   let recipe;
   try{recipe=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}
   catch{throw Error('Choose a valid UTF-8 JSON recipe.')}
-  const mappings=validateRecipe(recipe,currentHeaders());
+  const mappings=validateRecipe(recipe,currentHeaders(),currentLayouts());
   mappingPast.push(mappingCurrent);mappingFuture=[];restoreMapping(mappings);
   $('recipe-status').textContent='Recipe loaded. Check the columns and amount meaning, then confirm this file pair.';
  }catch(e){
@@ -100,23 +101,54 @@ $('edit-files').onclick=()=>{if(!session)return;queryEpoch++;$('results').hidden
 $('return-results').onclick=()=>{if(!session)return;$('setup').hidden=true;$('results').hidden=false;$('return-results').hidden=true;$('busy').textContent='';window.scrollTo(0,0)};
 
 async function setFile(role,file,sample=false){
-  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();error();updateMap();
+  $('busy').textContent='';invalidateResult();const v=++versions[role];input[role]=file;metadata[role]=null;$(role+'-preview').replaceChildren();$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();error();updateMap();
   if(!file){$(role+'-meta').textContent='No file selected.';return}
   $(role+'-meta').textContent=file.name+' · reading locally…';
   if(file.size>MAX_BYTES){$(role+'-meta').textContent='File exceeds 5 MB. This draft does not accept larger files.';input[role]=null;error('Choose a file up to 5,000,000 bytes.');return;}
   try {
+   if(/\.xlsx$/i.test(file.name)){
+    const {result}=await job({type:'xlsx-list',file,role});
+    if(v!==versions[role])return;
+    const sheet=$(role+'-sheet');sheet.replaceChildren(new Option('Choose a worksheet',''));
+    for(const item of result){const option=new Option(item.name+(item.hidden?' (hidden)':''),item.name);option.disabled=item.hidden;sheet.add(option)}
+    $(role+'-header-row').value='1';$(role+'-workbook').hidden=false;
+    $(role+'-meta').textContent=file.name+' · choose worksheet and header row';
+    return;
+   }
+   if(!/\.csv$/i.test(file.name))throw Error('Choose a .csv or .xlsx file.');
    const {result}=await job({type:'inspect',file,role});
    if(v!==versions[role])return;
-   metadata[role]=result;$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
+   metadata[role]={...result,layout:{format:'csv'}};$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
    table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
   }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · unable to read';error(e.message);updateRun()}
 }
-for(const role of roles)$(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
+for(const role of roles){
+ $(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
+ function invalidateWorksheet(){
+  ++versions[role];metadata[role]=null;$(role+'-preview').replaceChildren();invalidateResult();error();updateMap();
+  if(input[role])$(role+'-meta').textContent=input[role].name+' · preview the selected worksheet';
+ }
+ for(const field of ['sheet','header-row'])$(role+'-'+field).addEventListener('input',invalidateWorksheet);
+ $(role+'-sheet-preview').onclick=async()=>{
+  if(working||!input[role])return;
+  invalidateWorksheet();const v=versions[role],file=input[role],sheet=$(role+'-sheet').value,headerRow=Number($(role+'-header-row').value);
+  if(!sheet||!Number.isInteger(headerRow)||headerRow<1){error('Choose a worksheet and valid header row.');return}
+  const layout={format:'xlsx',sheet,headerRow};
+  $(role+'-meta').textContent=file.name+' · inspecting worksheet…';
+  try{
+   const {result}=await job({type:'inspect',file,role,layout});
+   if(v!==versions[role])return;
+   metadata[role]={...result,layout};
+   $(role+'-meta').textContent=file.name+' · '+sheet+' · '+result.count.toLocaleString()+' rows';
+   table($(role+'-preview'),['Row',...result.header],result.rows.map(r=>[r.line,...r.fields]));updateMap();
+  }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · worksheet not ready';error(e.message);updateRun()}}
+ };
+}
 const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4103,2026-12-08,799.00\n4104,2026-12-08,459.50\n',
 sampleReport='reference,date,amount\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4102,2026-12-08,799.00\n4104,2026-12-08,459.50\n';
 const invoiceSource="supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,1042,2026-12-08,1000.00\nSUP-B,1042,2026-12-08,500.00\nSUP-C,0007,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\n",
 invoiceReport="vendor_id,reference,date,amount\nSUP-B,1042,2026-12-08,500.01\nSUP-A,1042,2026-12-08,1000.00\nSUP-D,1043,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\nSUP-F,NEW,2026-12-08,0.00\n";
-function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
+function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-workbook').hidden=true;$(role+'-sheet').replaceChildren();$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
 async function useSample(invoice=false){
  if(working)return;
  page('workspace');reset();
@@ -137,10 +169,10 @@ async function useSample(invoice=false){
 }
 $('home-example').onclick=()=>useSample();$('use-example').onclick=()=>useSample();
 $('home-invoice-example').onclick=()=>useSample(true);$('use-invoice-example').onclick=()=>useSample(true);$('restart').onclick=reset;
-$('run').addEventListener('click',async()=>{if($('run').disabled)return;error();working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)$(role+'-file').disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).disabled=true;$('confirm-map').disabled=true;
+$('run').addEventListener('click',async()=>{if($('run').disabled)return;error();working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).disabled=true;$('confirm-map').disabled=true;
 try{
- const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report')},40000);initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0); 
-}catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)$(role+'-file').disabled=false;$('use-example').disabled=false;$('use-invoice-example').disabled=false;for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).disabled=false;$('confirm-map').disabled=false;updateRun()}});
+ const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts()},40000);initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
+}catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=false;$('use-example').disabled=false;$('use-invoice-example').disabled=false;for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).disabled=false;$('confirm-map').disabled=false;updateRun()}});
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
 function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}
 function initResults(r){
@@ -152,7 +184,7 @@ function initResults(r){
  $('verdict').textContent=verdict==='PASS'?'No discrepancies detected':verdict==='INCOMPLETE'?'Comparison incomplete':affected+' record'+(affected===1?' differs':'s differ');
  $('verdict-note').textContent=verdict==='PASS'?'All supported exact-ID and amount checks passed.':verdict==='INCOMPLETE'?'One or more checks could not be completed; do not treat as clean.':'Review the findings before approving the report. Matching totals may conceal differences.';
  $('review-toggle').hidden=!findings.length;
- $('file-label').textContent='Original: '+input.original.name+'  |  Report: '+input.report.name+'  |  '+AMOUNT_BASES[getMap('original').basis];
+ $('file-label').textContent=roles.map(role=>(role==='original'?'Original: ':'Report: ')+input[role].name+(r.layouts?.[role]?.format==='xlsx'?' / '+r.layouts[role].sheet:'')).join('  |  ')+'  |  '+AMOUNT_BASES[getMap('original').basis];
  $('source-total').textContent=money(totals.source.total);$('report-total').textContent=money(totals.report.total);$('delta-total').textContent=money(totals.source.total===null||totals.report.total===null?null:totals.report.total-totals.source.total);
  $('source-count').textContent=totals.source.count.toLocaleString()+' rows';$('report-count').textContent=totals.report.count.toLocaleString()+' rows';$('finding-count').textContent=findings.length.toLocaleString();$('finding-detail').textContent=Object.entries(counts).filter(([,v])=>v).map(([k,v])=>v+' '+k.toLowerCase()).join(' · ')||'All supported checks passed';
  $('status-footer').textContent=verdict+' · '+r.result.compared+' unique ID/date amount comparisons';$('file-preview').open=false;
@@ -200,8 +232,10 @@ $('evidence-prev').onclick=()=>{evidenceIndex--;renderEvidence()};$('evidence-ne
 function csvCell(value,validatedNumber=false){let s=String(value??'');if(!validatedNumber&&/^[\s]*[=+@\-\t\r\n＝＋－＠]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
 function download(){if(!session)return;const rows=[['record_id','finding','role','original_file','report_file','original_lines','report_lines','original_amount_paise','report_amount_paise','difference_paise','review_status']];
  const rec=new Map(records.map(x=>[x.id,x])),counted=new Set(),scoped=session.scoped===true;
+ const workbook=Object.values(session.layouts??{}).some(x=>x.format==='xlsx');
+ if(workbook)rows[0].push('original_sheet','report_sheet');
  if(scoped)rows[0].push('scope_id','invoice_id');
- for(const f of findings){const r=rec.get(f.id),first=!counted.has(f.id);counted.add(f.id);rows.push([f.id,f.kind,f.role,input.original.name,input.report.name,f.source.map(x=>x.line).join(';'),f.report.map(x=>x.line).join(';'),first&&r.source.length?total(r.source).toString():'',first&&r.report.length?total(r.report).toString():'',first?r.impact.toString():'',reviewed.has(f.key)?'Reviewed':'Not reviewed',...(scoped?JSON.parse(f.id):[])]);}
+ for(const f of findings){const r=rec.get(f.id),first=!counted.has(f.id);counted.add(f.id);rows.push([f.id,f.kind,f.role,input.original.name,input.report.name,f.source.map(x=>x.line).join(';'),f.report.map(x=>x.line).join(';'),first&&r.source.length?total(r.source).toString():'',first&&r.report.length?total(r.report).toString():'',first?r.impact.toString():'',reviewed.has(f.key)?'Reviewed':'Not reviewed',...(workbook?[session.layouts.original.sheet??'',session.layouts.report.sheet??'']:[]),...(scoped?JSON.parse(f.id):[])]);}
  const u=URL.createObjectURL(new Blob(['\uFEFF'+rows.map((row,i)=>row.map((value,j)=>csvCell(value,i>0&&j>=7&&j<=9)).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=u;a.download='export-replay-findings.csv';a.hidden=true;document.body.append(a);a.click();a.remove();$('download-status').textContent='Report prepared ('+findings.length+' findings). Amounts are counted once per record. Check your downloads.';setTimeout(()=>URL.revokeObjectURL(u),10000)}
 $('download-top').onclick=$('download-evidence').onclick=download;
 function chooseQuery(){if(!session)return;const q=session.result.queries[Number($('query-choice').value)];$('verified-sql').textContent=q.sql;$('query').value=q.sql}

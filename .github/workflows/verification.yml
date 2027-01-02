@@ -25,6 +25,8 @@ jobs:
         run: node experimental/workbench/test-engine.cjs
       - name: Verify recipe validation and amount basis
         run: node experimental/workbench/test-recipe.cjs
+      - name: Verify bounded XLSX intake and parity
+        run: node experimental/workbench/test-xlsx.cjs
       - name: Verify Python/browser parity and exact size limits
         run: node experimental/workbench/test-parity.cjs
       - name: Verify generated artifacts are reproducible
