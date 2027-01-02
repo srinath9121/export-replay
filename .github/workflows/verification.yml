@@ -27,6 +27,8 @@ jobs:
         run: node experimental/workbench/test-recipe.cjs
       - name: Verify bounded XLSX intake and parity
         run: node experimental/workbench/test-xlsx.cjs
+      - name: Verify safe XLSX evidence report
+        run: node experimental/workbench/test-evidence-xlsx.cjs
       - name: Verify Python/browser parity and exact size limits
         run: node experimental/workbench/test-parity.cjs
       - name: Verify generated artifacts are reproducible

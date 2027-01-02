@@ -4,7 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parent
@@ -42,6 +42,18 @@ def exercise(browser,width):
     result=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
     assert len(result)==1 and result[0]['original_lines']=='4' and result[0]['report_lines']=='4'
     assert result[0]['difference_paise']=='1' and result[0]['original_sheet']==result[0]['report_sheet']=='Invoices'
+    loc('[data-tab="evidence"]').click()
+    with page.expect_download() as x:loc('#download-xlsx').click()
+    report=load_workbook(io.BytesIO(x.value.path().read_bytes()),read_only=True,data_only=False)
+    assert report.sheetnames==['Summary','Findings']
+    summary=dict(report['Summary'].values)
+    assert summary['Verdict']=='FAIL' and summary['Net difference (paise)']=='1'
+    sheet=report['Findings'];entries=list(sheet.values);idx={name:i for i,name in enumerate(entries[0])}
+    assert entries[1][idx['invoice_id']]=='0007' and entries[1][idx['difference_paise']]==1
+    assert entries[1][idx['original_sheet']]=='Invoices' and entries[1][idx['original_lines']]=='4'
+    assert all(cell.data_type!='f' for ws in report for row in ws for cell in row)
+    report.close()
+
     page.reload();choose('original',workbook(500.01));choose('report',workbook(500.02))
     loc('#recipe-file').set_input_files({'name':'setup.json','mimeType':'application/json','buffer':recipe})
     expect(loc('#recipe-status')).to_contain_text('Recipe loaded');expect(loc('#run')).to_be_disabled()

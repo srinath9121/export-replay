@@ -7,7 +7,7 @@ src = ROOT / "src"
 vendor = ROOT / "vendor"
 worker = "\n".join(p.read_text(encoding="utf-8") for p in (
     vendor / "sql-wasm.js", vendor / "sql-wasm-bytes.js", vendor / "xlsx-0.20.3-mini.min.js",
-    src / "recipe.js", src / "engine.js", src / "xlsx-adapter.js", src / "engine-extension.js",
+    src / "recipe.js", src / "engine.js", src / "xlsx-adapter.js", src / "evidence-xlsx.js", src / "engine-extension.js",
 ))
 ui = "\n".join(p.read_text(encoding="utf-8") for p in (src / "recipe.js", src / "ui.js"))
 if "</script" in worker.lower() or "</script" in ui.lower():
