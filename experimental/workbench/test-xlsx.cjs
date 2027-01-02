@@ -97,7 +97,23 @@ function workbook(rows,modify=()=>{},compressed=true){
   view.setUint32(central+24,size,true);view.setUint32(local+22,size,true);return data;
  }
  await assert.rejects(()=>e.readXlsx(mutateDeclaredSize(1)),/expanded|archive/i);
- await assert.rejects(()=>e.readXlsx(mutateDeclaredSize(16_000_001)),/archive/i);
+ await assert.rejects(()=>e.readXlsx(mutateDeclaredSize(16_000_001)),/16 MB/i);
+ // The actual row count must distinguish valid large workbooks from corruption.
+ const bounded=await e.readXlsx(workbook(rows));bounded.Sheets.Invoices['!ref']='A1:D50003';
+ assert.throws(()=>e.xlsxPreview(bounded,layout),/50,001 data rows; the limit is 50,000/);
+ // Exercise the real worker protocol with exact inputs and a counted read.
+ const workerCode=['recipe.js','engine.js','xlsx-adapter.js','engine-extension.js'].map(f=>fs.readFileSync(path.join(src,f),'utf8')).join('\n');
+ let reply,reads=0;const self={postMessage:value=>{if(!value.progress)reply=value}};
+ vm.runInNewContext(workerCode,{self,initSqlJs:()=>Promise.resolve(SQL),sqliteWasmBytes:[],XLSX,Blob,DecompressionStream,TextDecoder,Uint8Array,Uint32Array,DataView,Date,BigInt,Error,Array,Map,Set,Number});
+ const bytes=rewriteSheet(workbook([['SUP-A','0007','2026-12-08',99.99]],ws=>{ws.D3.z='0.00'}),'<v>99.99</v>','<v>99.98999999999999</v>');
+ const request={type:'compare',source:{arrayBuffer:async()=>{reads++;return bytes}},report:{arrayBuffer:async()=>{reads++;return workbook([['SUP-A','0007','2026-12-08',100.00]])}},sourceMap:m,reportMap:m,layouts:{original:layout,report:layout},approvedPrecision:adjustments};
+ await self.onmessage({data:{type:'approve-precision',approvedPrecision:adjustments}});assert.equal(reply.ok,false);
+ await self.onmessage({data:request});assert.equal(reply.precisionReview.length,1);assert.equal(reads,2);assert.equal(reply.result,undefined);
+ await self.onmessage({data:{type:'approve-precision',approvedPrecision:[{...reply.precisionReview[0],proposed:'100.00'}]}});assert.equal(reply.ok,false);
+ await self.onmessage({data:{type:'approve-precision',approvedPrecision:adjustments}});assert.equal(reply.ok,false);
+ await self.onmessage({data:request});const approved=reply.precisionReview;assert.equal(reads,4);
+ await self.onmessage({data:{type:'approve-precision',approvedPrecision:approved}});assert.equal(reply.result.totals.report.total-reply.result.totals.source.total,1n);assert.equal(reads,4);
+ await self.onmessage({data:{type:'approve-precision',approvedPrecision:approved}});assert.equal(reply.ok,false);
  const external=workbook(rows,ws=>{ws.A3.l={Target:'https://example.invalid/'}});
  await assert.rejects(()=>e.readXlsx(external),/external link/i);
  const mixed={original:layout,report:{format:'csv'}},pairHeaders={original:headers,report:headers},maps={original:m,report:m};

@@ -11,20 +11,56 @@ let input={original:null,report:null}, metadata={original:null,report:null}, ver
 let workerSource=$('worker-source').textContent;
 let mappingPast=[],mappingFuture=[],mappingCurrent=null,reviewPast=[],reviewFuture=[];
 const clearResultIds=['file-label','verdict','verdict-note','source-total','report-total','delta-total','finding-count','finding-detail','source-count','report-count','status-footer','source-mapped','report-mapped','record-detail','result-rows','review-list','review-progress','evidence-description','evidence-rows','query-choice','verified-sql','query-result','query-status','download-status'];
-function job(data,ms=25000,onProgress=()=>{}){
+// A single comparison worker may wait in RAM for explicit precision approval.
+// It is discarded on every input/mapping change, cancellation or expiry.
+function disposeWorker(handle){if(!handle)return;handle.w.terminate();URL.revokeObjectURL(handle.u)}
+let pendingPrecision=null,precisionWorker=null,precisionTimer=null,precisionPage=0,precisionScope=null;
+const PRECISION_PAGE=5;
+function reviewScope(){return JSON.stringify([versions,snapshotMapping(),currentLayouts(),$('confirm-map').checked])}
+function takePrecisionWorker(){const handle=precisionWorker;precisionWorker=null;clearTimeout(precisionTimer);precisionTimer=null;return handle}
+function job(data,ms=25000,onProgress=()=>{},retained=null){
  return new Promise((resolve,reject)=>{
-  const u=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));let w;
-  try { w=new Worker(u) }catch(e){URL.revokeObjectURL(u);reject(e);return}
-  let finished=false; const finish=(err,result)=>{if(finished)return;finished=true;clearTimeout(timer);w.terminate();URL.revokeObjectURL(u);err?reject(err):resolve(result)};
+  let handle=retained;
+  if(!handle){
+   const u=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
+   try{handle={u,w:new Worker(u)}}catch(e){URL.revokeObjectURL(u);reject(e);return}
+  }
+  const {w}=handle;let finished=false;
+  const finish=(err,result)=>{
+   if(finished)return;finished=true;clearTimeout(timer);
+   if(!err&&data.type==='compare'&&result?.precisionReview)resolve({...result,retainedWorker:handle});
+   else{disposeWorker(handle);err?reject(err):resolve(result)}
+  };
   const timer=setTimeout(()=>finish(Error('Operation timed out. Try a smaller file or query.')),ms);
   w.onmessage=e=>{if(e.data.progress){onProgress(e.data.progress);return}e.data.ok?finish(null,e.data):finish(Error(e.data.error))};
   w.onerror=e=>finish(Error(e.message||'Local worker failed.'));
-  w.postMessage(data);
+  try{w.postMessage(data)}catch(e){finish(e)}
  });
 }
-let pendingPrecision=null;
-function error(text=''){ pendingPrecision=null;$('precision-review').hidden=true;$('error').hidden=!text;$('error').textContent=text; }
-function showPrecision(rows){pendingPrecision=rows;$('precision-message').textContent=rows.length+' amount'+(rows.length===1?' needs':'s need')+' your approval. Showing '+Math.min(10,rows.length)+' of '+rows.length+'. Nothing has been compared yet.';table($('precision-preview'),['Cell','Stored amount','Proposed amount'],rows.slice(0,10).map(x=>[x.location,x.raw,x.proposed]));$('precision-review').hidden=false;$('precision-review').scrollIntoView({block:'nearest'});$('precision-approve').focus();}
+function error(text=''){disposeWorker(takePrecisionWorker());pendingPrecision=null;precisionScope=null;$('precision-review').hidden=true;$('precision-preview').replaceChildren();$('precision-pages').hidden=true;$('error').hidden=!text;$('error').textContent=text;}
+function renderPrecision(){
+ if(!pendingPrecision)return;
+ const rows=pendingPrecision,start=precisionPage*PRECISION_PAGE,end=Math.min(start+PRECISION_PAGE,rows.length);
+ $('precision-message').textContent=rows.length+' amount'+(rows.length===1?' needs':'s need')+' your approval. Nothing has been compared yet.';
+ const box=$('precision-preview');box.replaceChildren();
+ for(const x of rows.slice(start,end)){
+  const card=el('div',undefined,'precision-card');card.append(el('strong',x.location,'precision-location'));
+  const values=el('div',undefined,'precision-values');
+  for(const [label,value] of [['Stored amount',x.raw],['Proposed amount',x.proposed]]){
+   const v=el('div');v.append(el('span',label,'small muted'),el('b',value));values.append(v);
+  }card.append(values);box.append(card);
+ }
+ $('precision-pages').hidden=rows.length<=PRECISION_PAGE;$('precision-page-info').textContent=(start+1)+'–'+end+' of '+rows.length;
+ $('precision-prev').disabled=precisionPage===0;$('precision-next').disabled=end===rows.length;
+}
+function showPrecision(rows,handle){
+ pendingPrecision=rows;precisionWorker=handle;precisionScope=reviewScope();precisionPage=0;renderPrecision();$('precision-review').hidden=false;
+ precisionTimer=setTimeout(()=>error('Precision review expired. Select Compare files again.'),300000);
+ $('precision-title').focus({preventScroll:true});$('precision-title').scrollIntoView({block:'start'});
+}
+$('precision-prev').onclick=()=>{if(precisionPage>0){precisionPage--;renderPrecision();$('precision-title').scrollIntoView({block:'start'})}};
+$('precision-next').onclick=()=>{if(pendingPrecision&&(precisionPage+1)*PRECISION_PAGE<pendingPrecision.length){precisionPage++;renderPrecision();$('precision-title').scrollIntoView({block:'start'})}};
+$('precision-cancel').onclick=()=>{error();$('run').focus()};
 function page(name){$('home').hidden=name!=='home';$('workspace').hidden=name!=='workspace';document.querySelectorAll('.nav').forEach(n=>{const active=n.dataset.page===name;n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')}); if(location.hash!=='#'+name)history.replaceState(null,'','#'+name);window.scrollTo(0,0)}
 document.querySelector('.brand').addEventListener('click',event=>{event.preventDefault();page('home')});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page))); window.addEventListener('hashchange',()=>page(location.hash==='#workspace'?'workspace':'home'));
@@ -166,7 +202,7 @@ async function setFile(role,file,sample=false){
    if(v!==versions[role])return;
    metadata[role]={...result,layout:{format:'csv'}};$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
    table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);updateMap();
-  }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · unable to read';error(e.message);updateRun()}
+  }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · '+e.message;error(e.message);updateRun()}
 }
 for(const role of roles){
  $(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
@@ -180,7 +216,7 @@ for(const role of roles){
   if(!file||!sheet)return;
   $(role+'-meta').textContent=file.name+' · finding header…';
   try{const {result}=await job({type:'xlsx-discover',file,role,sheet});if(v===versions[role])showDiscovery(role,file,result)}
-  catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · unable to read worksheet';error(e.message);updateRun()}}
+  catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · '+e.message;error(e.message);updateRun()}}
  });
  $(role+'-sheet-preview').onclick=async()=>{
   if(working||!input[role])return;
@@ -192,7 +228,7 @@ for(const role of roles){
    const {result}=await job({type:'inspect',file,role,layout});
    if(v!==versions[role])return;
    showXlsxPreview(role,file,layout,result);
-  }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · worksheet not ready';error(e.message);updateRun()}}
+  }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · '+e.message;error(e.message);updateRun()}}
  };
 }
 const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4103,2026-12-08,799.00\n4104,2026-12-08,459.50\n',
@@ -222,9 +258,10 @@ $('home-example').onclick=()=>useSample();$('use-example').onclick=()=>useSample
 $('home-invoice-example').onclick=()=>useSample(true);$('use-invoice-example').onclick=()=>useSample(true);$('restart').onclick=reset;
 $('run').addEventListener('click',()=>runComparison());
 $('precision-approve').onclick=()=>{if(pendingPrecision)runComparison(pendingPrecision)};
-async function runComparison(approvedPrecision){if($('run').disabled)return;error();if(!validateComparison())return;working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=true;$('shared-basis').disabled=true;$('confirm-map').disabled=true;
+async function runComparison(approvedPrecision){if($('run').disabled)return;const handle=approvedPrecision&&approvedPrecision===pendingPrecision&&precisionScope===reviewScope()?takePrecisionWorker():null;error();if(!validateComparison()){disposeWorker(handle);return}if(approvedPrecision&&!handle){error('Precision review expired. Select Compare files again.');return}working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=true;$('shared-basis').disabled=true;$('confirm-map').disabled=true;
 try{
- const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts(),approvedPrecision},40000,stage=>{$('busy').textContent=stage});if(r.precisionReview){showPrecision(r.precisionReview);return}initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
+ const request=handle?{type:'approve-precision',approvedPrecision}:{type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts()};
+ const r=await job(request,40000,stage=>{$('busy').textContent=stage},handle);if(r.precisionReview){showPrecision(r.precisionReview,r.retainedWorker);return}initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
 }catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=false;$('use-example').disabled=false;$('use-invoice-example').disabled=false;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=false;$('shared-basis').disabled=false;$('confirm-map').disabled=false;updateRun()}}
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
 function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-DGUvPKiyriMKZ1aLypwenygT2xix3HcgdVs1dk3Uics=' 'sha256-gM+HlShpsDd5Qqe+NVP1K1V1uirSC+uDsQfua0zKzBU='; worker-src blob:; style-src 'sha256-ct8feDzeHIgpYuHLq0cTAHCcJTr+w4et6eSru8js1QM='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none';"><title>Export Replay | Deterministic Data Auditing</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-CnWAZDZ4qpPc+dy+Um6+xn3mLRaOlsv5uXBXlOOf3Pc=' 'sha256-H2gkNfmVWu4HlE5wTAGHV5CrlrUhib7k+LgfxintyaA='; worker-src blob:; style-src 'sha256-cUoK15YW1MJdqdcJi81sBu8HljWzqOirmoqEM7kAgYA='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none';"><title>Export Replay | Deterministic Data Auditing</title><style>
 :root{--paper:#f6f3e9;--panel:#fffdf6;--ink:#192f2a;--sub:#59675b;--green:#215845;--green2:#e1e9dc;--line:#c7cabe;--soft:#e7e7db;--red:#944b35;--red-bg:#f6e6dd;--gold:#956b37;--mono:"Cascadia Mono",Consolas,monospace;font:14px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 *{box-sizing:border-box}html{scroll-padding-top:80px}body{margin:0}button,input,textarea,select{font:inherit}button,a,summary,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a66e37;outline-offset:3px}button{border:1px solid var(--green);border-radius:5px;background:var(--green);color:white;min-height:38px;padding:8px 13px;font-weight:650}button:hover{filter:brightness(.95)}button.secondary{background:transparent;color:var(--green);border-color:var(--line)}button:disabled{opacity:.5;cursor:not-allowed}a{color:var(--green);text-decoration:none}button.link{color:var(--green);background:none;border:0;padding:6px 0;min-height:0}button.link:hover{text-decoration:underline}svg{vertical-align:middle}.icon{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.wrap{width:min(1450px,calc(100% - 56px));margin:auto}.mast{position:sticky;top:0;z-index:20;height:69px;border-bottom:1px solid var(--line);background:var(--panel)}.mast .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:760;letter-spacing:-.7px;white-space:nowrap}.brandmark{width:30px;height:30px;border-radius:6px;background:var(--green);display:grid;place-items:center;color:#fffdf6}.brandmark svg{width:22px;height:22px}.navbar{display:flex;gap:23px;align-items:center}.nav{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--sub);font-weight:560;padding:21px 0;min-height:0}.nav.active{border-bottom:2px solid var(--green);color:var(--ink)}.privacy{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12px;white-space:nowrap}.dot{width:7px;height:7px;background:var(--green);display:inline-block;border-radius:50%}.kicker{font:11px/1.45 var(--mono);font-weight:600;letter-spacing:1.2px;color:var(--sub);text-transform:uppercase}.muted{color:var(--sub)}.small{font-size:12px}.mono{font-family:var(--mono)}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-1.25px}h1{font-size:clamp(38px,4.8vw,62px);line-height:1.02;margin:9px 0 12px}h2{margin:0 0 10px;font-size:26px;line-height:1.15}h3{margin:0;font-size:13px;font-weight:660}p{margin:0 0 10px}.page{padding:31px 0 35px}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}.page-head h1{font-size:42px;margin:7px 0 6px}.page-head p{margin:0;color:var(--sub)}.badge{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:3px;padding:4px 7px;font:11px var(--mono);white-space:nowrap}.badge.red{border-color:#ddb6a5;color:var(--red);background:var(--red-bg)}.badge.good{color:var(--green);background:var(--green2);border-color:#b7c8b4}.badge.neutral{color:var(--sub)}.workgrid{display:grid;grid-template-columns:262px minmax(0,1fr);gap:24px;margin-top:23px;align-items:start}.sidebar{border:1px solid var(--line);background:var(--panel);padding:17px;border-radius:7px}.side-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.step{border-top:1px solid var(--soft);padding-top:13px;margin-top:13px}.step-label{display:flex;align-items:center;gap:7px;margin-bottom:8px}.stepnum{background:var(--green2);color:var(--green);width:21px;height:21px;display:grid;place-items:center;font:10px var(--mono);border-radius:4px}.file{border:1px solid var(--line);border-radius:5px;padding:10px;margin-top:7px}.file-top{display:flex;gap:8px;align-items:center}.file-icon{width:29px;height:34px;background:#edefe4;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;color:var(--green)}.file b{font-size:12px;display:block}.file span{display:block;font-size:11px;color:var(--sub)}.file .role{font:10px var(--mono);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}.full{width:100%;margin-top:10px}select{width:100%;padding:8px;background:#fffdf6;border:1px solid var(--line);border-radius:4px;color:var(--ink);margin:4px 0 7px;font-size:12px}.checkline{display:flex;align-items:center;gap:7px;font-size:12px;margin:6px 0}.checkline input{accent-color:var(--green)}.notice{border-left:2px solid var(--green);padding:8px 0 8px 10px;color:var(--sub);font-size:11px;margin-top:14px}.content{min-width:0}.result-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}.result-head h2{font-size:25px;margin:0}.verdict{display:flex;align-items:center;gap:8px}.resultbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:7px;background:var(--panel);margin-bottom:18px}.metric{padding:14px 15px;border-right:1px solid var(--line);min-width:0}.metric:last-child{border:0}.metric .kicker{font-size:10px;letter-spacing:.5px}.metric strong{display:block;font:600 clamp(17px,2.2vw,25px)/1.35 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap;margin:5px 0}.metric .red{color:var(--red)}.metric p{font-size:11px;margin:0;color:var(--sub)}.resultbox{background:var(--panel);border:1px solid var(--line);border-radius:7px;min-width:0;overflow:hidden}.tabs{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--line);padding:0 14px;overflow:auto}.tab{border:0;border-bottom:2px solid transparent;color:var(--sub);background:none;border-radius:0;padding:14px 17px;white-space:nowrap;font-size:13px;font-weight:580}.tab.selected{border-bottom-color:var(--green);color:var(--green);font-weight:730}.panel{padding:16px;min-width:0}.panel-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 10px}.filters{display:flex;gap:5px;flex-wrap:wrap}.filter{background:transparent;color:var(--sub);border:1px solid var(--line);padding:5px 10px;min-height:29px;font-size:11px;border-radius:4px}.filter[aria-pressed="true"]{background:var(--green2);color:var(--green);border-color:#a8c0a6}.comparison{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:14px;align-items:start}.ledger{border:1px solid var(--line);border-radius:4px;overflow:auto}.ledger table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}.ledger th{font:10px/1.4 var(--mono);text-transform:uppercase;color:var(--sub);letter-spacing:.2px;background:#eeeee3;padding:11px 10px;border-bottom:1px solid var(--line)}.ledger td{padding:12px 10px;border-bottom:1px solid var(--soft)}.ledger tbody tr{cursor:pointer}.ledger tbody tr:hover,.ledger tbody tr.selected{background:#ebeee2}.ledger tbody tr.selected td:first-child{box-shadow:inset 3px 0 var(--green)}.ledger tbody tr.issue td{color:var(--red)}.ledger td:last-child,.ledger th:last-child{text-align:right}.idcell{font-family:var(--mono);font-weight:600}.ledger tfoot td{background:#eeeee3;border-bottom:0;font-weight:700}.rowbadge{display:inline-flex;gap:5px;align-items:center;font-size:11px}.rowbadge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.rowbadge.ok{color:var(--green)}.rowbadge.err{color:var(--red)}.details{border:1px solid var(--line);border-radius:5px;padding:13px;background:#f9f7ee;min-height:290px}.details h3{font-size:15px;margin:6px 0 9px}.detail-lines{display:grid;gap:7px;margin:13px 0}.line-block{padding-top:7px;border-top:1px solid var(--line)}.line-block p{margin:3px 0;font-size:12px}.line-block code{overflow-wrap:anywhere;white-space:normal;display:block;font:11px/1.5 var(--mono);color:var(--ink)}.line-block .absent{color:var(--red)}.detail-footer{border-top:1px solid var(--line);padding-top:8px;font-size:11px;color:var(--sub)}.foot{color:var(--sub);font-size:11px;margin:13px 0 0}.editor{display:grid;grid-template-columns:1fr 1fr;gap:15px}.code{background:#203833;color:#e8f0dc;border-radius:5px;padding:13px;font:12px/1.65 var(--mono);white-space:pre-wrap;overflow:auto;min-height:160px;margin:8px 0}.code .sqlkey{color:#b6d6a9}.sql-text{display:block;border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--paper);min-height:140px;width:100%;font:12px/1.6 var(--mono);resize:vertical}.evidence-table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}.evidence-table th,.evidence-table td{padding:13px 9px;border-bottom:1px solid var(--line)}.evidence-table th{font:10px var(--mono);text-transform:uppercase;color:var(--sub)}.home{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(25px,6vw,85px);align-items:center;padding:62px 0}.home p.lead{font-size:17px;color:var(--sub);max-width:52ch;margin:20px 0}.home-actions{display:flex;align-items:center;gap:16px}.home-proof{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:7px}.proofnums{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:20px 0}.proofnums>div{border-top:1px solid var(--line);padding-top:12px}.proofnums strong{font:25px Georgia,serif;display:block}.homepage-features{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);gap:30px;padding:25px 0}.homepage-features strong{font-size:15px;display:block;margin-bottom:7px}footer{margin-top:30px;border-top:1px solid var(--line);padding:15px 0;display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--sub)}[hidden]{display:none!important}
 @media(max-width:1150px){.comparison{grid-template-columns:1fr}.details{min-height:0}.detail-lines{grid-template-columns:1fr 1fr}.metric{padding:12px}.metric strong{font-size:20px}}@media(max-width:820px){.wrap{width:calc(100% - 30px)}.workgrid{grid-template-columns:1fr;gap:15px}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side-head,.notice{grid-column:1/-1;margin:0}.step{margin:0}.step:last-of-type{grid-column:1/-1}.page-head{align-items:start}.page-head h1{font-size:34px}.privacy{display:none}.mast .wrap{gap:10px}.navbar{gap:14px}.home{grid-template-columns:1fr;padding:32px 0;gap:25px}.homepage-features{grid-template-columns:1fr;gap:12px}.editor{grid-template-columns:1fr}.page{padding:22px 0}.page-head p{font-size:12px}.page-head .badge{font-size:10px}.resultbar{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:nth-child(2){border-right:0}.metric:nth-child(-n+2){border-bottom:1px solid var(--line)}.panel-head{align-items:flex-start;flex-direction:column}.page-head .actions{display:none}.details h3{font-size:14px}.detail-lines{grid-template-columns:1fr 1fr}.privacy{display:none}.brand{font-size:16px}.tab{padding:13px 11px}.ledger td,.ledger th{padding:10px 8px}.sidebar .step{min-width:0}.file{padding:8px}.file b{overflow:hidden;text-overflow:ellipsis}.pane-row{overflow:auto}footer{flex-wrap:wrap}}@media(max-width:430px){.page-head{display:block}.page-head .badge{margin-top:8px}.result-head h2{font-size:21px}.panel{padding:10px}.details{padding:11px}.detail-lines{grid-template-columns:1fr}.metric strong{font-size:21px}.sidebar{padding:13px}.file-icon{display:none}.home-actions{flex-wrap:wrap}.brandmark{width:26px;height:26px}.result-head .badge{font-size:10px}}
@@ -118,6 +118,8 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 .download-menu{position:relative;min-width:150px}.download-menu>summary{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid var(--green);border-radius:2px;background:var(--green);color:#fff;font-size:13px;font-weight:600;list-style:none}.download-menu>summary::-webkit-details-marker{display:none}.download-menu>summary:focus-visible{outline:2px solid #a66e37;outline-offset:3px}.download-options{position:absolute;right:0;top:calc(100% + 3px);z-index:3;display:grid;gap:4px;min-width:100%;padding:4px;background:var(--panel);border:1px solid var(--line)}.download-options button{white-space:nowrap;min-height:44px;text-align:left}@media(max-width:820px){.download-menu{flex:1}.download-options{position:static;margin-top:4px}.download-menu>summary{min-height:44px}}
 
 #recipe-panel{border-top:1px solid var(--line);margin-top:12px;padding-top:3px}button{-webkit-tap-highlight-color:rgba(35,78,59,.12)}
+
+.precision-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.precision-card{border:1px solid var(--line);padding:10px;min-width:0;background:var(--panel)}.precision-location{display:block;overflow-wrap:anywhere;font-size:12px;margin-bottom:7px}.precision-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.precision-values span,.precision-values b{display:block;overflow-wrap:anywhere;word-break:break-word}.precision-values b{font:600 13px var(--mono);margin-top:4px}.precision-values>div:last-child{border-left:2px solid var(--green);padding-left:9px}.precision-values>div:last-child b{color:var(--green)}#precision-title{scroll-margin-top:75px}#precision-title:focus{outline:2px solid var(--green);outline-offset:3px}@media(max-width:820px){.precision-cards{grid-template-columns:minmax(0,1fr)}.precision-values{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}#precision-review .setup-actions{flex-wrap:wrap}#precision-review .setup-actions button{width:100%;min-height:44px}}
 </style></head><body><header class="mast"><div class="wrap"><a class="brand" href="#home"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" class="icon"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4"/><path d="m14 16 2 2 4-5"/></svg></span>Export Replay</a><nav class="navbar" aria-label="Main"><button class="nav active" aria-current="page" data-page="home">Home</button><button class="nav" data-page="workspace">Workspace</button></nav><span class="privacy"><span class="dot"></span> Local comparison · test build</span></div></header>
 <main class="wrap">
 <section id="home" class="page">
@@ -143,7 +145,7 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 <section class="page" id="workspace" hidden><div class="page-head"><div><h1>Reconciliation workspace</h1><p>Compare an original CSV or Excel workbook against a revised report.</p></div><span class="badge neutral">PRIVATE TEST BUILD</span></div>
 <div id="setup" class="setup">
 <div class="stepbar" aria-label="Progress"><span id="step-files" aria-current="step">1 Choose files</span><span id="step-columns">2 Confirm columns</span><span>3 Review differences</span></div>
-<div class="tool-heading"><h2>Choose two files</h2><span class="small muted">CSV or Excel · up to 5 MB each</span></div><p class="small muted">Files stay in this browser. Choose the original and the report you want to check.</p>
+<div class="tool-heading"><h2>Choose two files</h2><span class="small muted">CSV or Excel · up to 5 MB / 50,000 rows each</span></div><p class="small muted">Files stay in this browser. Choose the original and the report you want to check. Excel workbooks also have expanded-content limits; narrow exports work best.</p>
 
 <div class="file-grid">
 <div class="input-pane"><label for="original-file"><b>Original file</b> <span class="muted">Trusted record list</span></label><input id="original-file" type="file" accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p id="original-meta" class="small muted" aria-live="polite">No file selected.</p><details id="original-workbook" class="workbook-options" hidden><summary>Worksheet &amp; header settings</summary><div class="workbook-fields"><label for="original-sheet">Original worksheet</label><select id="original-sheet"></select><label for="original-header-row">Header row number</label><input id="original-header-row" type="number" min="1" max="1048576" value="1" inputmode="numeric"><button class="secondary" id="original-sheet-preview" type="button">Preview worksheet</button><p class="small muted">Only the chosen sheet and rows after its header will be compared.</p></div></details><details class="file-preview-details" id="original-preview-details" hidden><summary>View first rows</summary><div id="original-preview"></div></details></div>
@@ -160,7 +162,7 @@ body:has(#home:not([hidden])) .mast .privacy{justify-self:end;font:12px system-u
 <tr><th scope="row">Amount (INR)</th><td><select id="original-amount" aria-label="Original amount"></select></td><td><select id="report-amount" aria-label="Report amount"></select></td></tr>
 </tbody></table></div></details><div class="shared-meaning"><label for="shared-basis"><b>Do the amounts in both files mean the same thing?</b></label><select id="shared-basis" aria-required="true" aria-describedby="basis-status"></select><p class="small muted" id="basis-status" aria-live="polite">Choose the same total definition in both files.</p></div><label class="checkline"><input type="checkbox" id="confirm-map"> I checked both files. IDs (including supplier/branch), dates and totals mean the same thing, including taxes, discounts and fees.</label><p class="small muted">IDs keep leading zeros. If suppliers or branches reuse IDs, select their ID in Edit columns. Repeated IDs or different dates prevent amount checks.</p>
 </div>
-<section class="mapping" id="precision-review" hidden aria-labelledby="precision-title"><h3 id="precision-title">Review Excel amounts</h3><p id="precision-message" class="small" role="status"></p><div id="precision-preview"></div><p class="small muted">Excel can store extra decimal digits even when a cell displays two. Check the proposed amounts. The original files will not be edited.</p><div class="setup-actions"><button class="secondary" id="precision-download" type="button">Download all proposed changes</button><button id="precision-approve" type="button">Use proposed amounts and compare</button></div></section><p class="errorline" id="error" role="alert" hidden></p><div class="setup-actions"><button id="run" disabled>Compare files</button><button class="secondary" id="return-results" hidden>Return to results →</button><span class="muted small" id="busy" aria-live="polite"></span></div><div id="recipe-panel" hidden><div class="tool-heading recipe-controls"><div><strong>Reuse this setup next month</strong><p class="small muted">Recipes save only column names and matching rules. No transactions or file names. Review and confirm each new pair.</p></div><div class="history-controls"><button id="recipe-load" class="secondary" type="button">Load recipe</button><button id="recipe-save" class="secondary" type="button" disabled>Save recipe</button><input type="file" id="recipe-file" accept=".json,application/json" hidden></div></div><p id="recipe-status" class="small" role="status"></p></div></div>
+<section class="mapping" id="precision-review" hidden aria-labelledby="precision-title"><h3 id="precision-title" tabindex="-1">Review Excel amounts</h3><p id="precision-message" class="small" role="status"></p><div id="precision-preview" class="precision-cards"></div><div class="pagination" id="precision-pages" hidden><span id="precision-page-info"></span><button class="secondary" id="precision-prev" type="button">Previous</button><button class="secondary" id="precision-next" type="button">Next</button></div><p class="small muted">Excel can store extra decimal digits even when a cell displays two. Check the proposed amounts. The original files will not be edited.</p><div class="setup-actions"><button class="secondary" id="precision-download" type="button">Download all proposed changes</button><button id="precision-approve" type="button">Approve all proposed amounts and compare</button><button class="secondary" id="precision-cancel" type="button">Cancel review</button></div></section><p class="errorline" id="error" role="alert" hidden></p><div class="setup-actions"><button id="run" disabled>Compare files</button><button class="secondary" id="return-results" hidden>Return to results →</button><span class="muted small" id="busy" aria-live="polite"></span></div><div id="recipe-panel" hidden><div class="tool-heading recipe-controls"><div><strong>Reuse this setup next month</strong><p class="small muted">Recipes save only column names and matching rules. No transactions or file names. Review and confirm each new pair.</p></div><div class="history-controls"><button id="recipe-load" class="secondary" type="button">Load recipe</button><button id="recipe-save" class="secondary" type="button" disabled>Save recipe</button><input type="file" id="recipe-file" accept=".json,application/json" hidden></div></div><p id="recipe-status" class="small" role="status"></p></div></div>
 <div id="results" hidden>
 <div class="progress-strip"><span>✓ Files selected</span><span>✓ Columns confirmed</span><b>3 Review differences</b></div>
 <div class="verdict-strip" id="verdict-strip"><div><h2 id="verdict"></h2><p id="verdict-note"></p></div><div class="review-controls"><button id="review-toggle" class="secondary">Review findings</button><details id="download-menu" class="download-menu"><summary id="download-summary">Download report ↓</summary><div class="download-options"><button id="download-top" class="secondary" type="button">CSV report</button><button id="download-top-xlsx" class="secondary" type="button">Excel report</button></div></details></div></div>
@@ -667,14 +669,15 @@ async function checkXlsxArchive(buffer){
   if(cursor+46>end||u32(cursor)!==0x02014b50)zipError();
   const flags=u16(cursor+8),method=u16(cursor+10),crc=u32(cursor+16),compressed=u32(cursor+20),length=u32(cursor+24),nl=u16(cursor+28),extra=u16(cursor+30),comment=u16(cursor+32),start=u32(cursor+42);
   const next=cursor+46+nl+extra+comment;
-  if(!nl||next>end||u16(cursor+34)||flags&~0x0806||![0,8].includes(method)||length>XLSX_LIMITS.entry||start+30>central||u32(start)!==0x04034b50)zipError();
+  if(!nl||next>end||u16(cursor+34)||flags&~0x0806||![0,8].includes(method)||start+30>central||u32(start)!==0x04034b50)zipError();
   const name=dec.decode(b.subarray(cursor+46,cursor+46+nl));
   if(name.startsWith('/')||name.includes('\\')||name.includes('\0')||name.split('/').some((p,i,a)=>p==='..'||p==='.'||(!p&&i<a.length-1))||names.has(name.toLowerCase()))zipError();
   names.add(name.toLowerCase());
   if(/(?:^|\/)(?:vbaproject|externallinks|encryptedpackage|encryptioninfo)|\.bin$/i.test(name))throw Error('Macros, encrypted files and external workbook links are unsupported.');
   const localName=u16(start+26),localExtra=u16(start+28),data=start+30+localName+localExtra;
   if(data+compressed>central||flags!==u16(start+6)||method!==u16(start+8)||crc!==u32(start+14)||compressed!==u32(start+18)||length!==u32(start+22)||localName!==nl||dec.decode(b.subarray(start+30,start+30+localName))!==name)zipError();
-  expanded+=length;if(expanded>XLSX_LIMITS.expanded)throw Error('XLSX expanded content exceeds 32 MB.');
+  if(length>XLSX_LIMITS.entry)throw Error('This Excel file has an expanded worksheet or internal part larger than 16 MB. Export only the needed columns as CSV or a smaller workbook.');
+  expanded+=length;if(expanded>XLSX_LIMITS.expanded)throw Error('This Excel file expands beyond 32 MB in total. Export only the needed columns as CSV or a smaller workbook.');
   entries.push({name,start,data,compressed,length,method,crc});cursor=next;
  }
  if(cursor!==end||!['[content_types].xml','_rels/.rels','xl/workbook.xml'].every(x=>names.has(x)))zipError();
@@ -775,9 +778,12 @@ function xlsxTable(book,layout){
  const range=XLSX.utils.decode_range(sheet['!ref']);
  // Refuse a misleading declared range rather than silently dropping a populated cell.
  for(const address of Object.keys(sheet).filter(k=>!k.startsWith('!'))){const pos=XLSX.utils.decode_cell(address);if(pos.r<range.s.r||pos.r>range.e.r||pos.c<range.s.c||pos.c>range.e.c)throw Error('Worksheet has cells outside its declared range. Export a clean values-only sheet.');}
- if(range.s.c<0||range.e.c>=128||range.e.r-headerRow+1>MAX_ROWS||range.e.r>=1_048_576||headerRow-1<range.s.r||headerRow-1>=range.e.r)throw Error('Selected worksheet is empty or exceeds row/column limits.');
+ if(range.s.c<0||range.e.r>=1_048_576||headerRow-1<range.s.r||headerRow-1>=range.e.r)throw Error('Selected worksheet has no data below the header or an invalid range.');
  const width=range.e.c-range.s.c+1,count=range.e.r-headerRow+1;
- if(width<3||width*(count+1)>XLSX_LIMITS.cells)throw Error('Selected worksheet exceeds the 1,000,000-cell limit.');
+ if(range.e.c>=128)throw Error('Selected worksheet extends beyond column 128. Export only the needed columns.');
+ if(count>MAX_ROWS)throw Error('Selected worksheet has '+count.toLocaleString('en-IN')+' data rows; the limit is 50,000. Export a smaller complete comparison period.');
+ if(width<3)throw Error('Choose a worksheet with at least three columns: ID, date and amount.');
+ if(width*(count+1)>XLSX_LIMITS.cells)throw Error('Selected worksheet exceeds the 1,000,000-cell limit. Export only needed columns.');
  if(sheet['!merges']?.length||sheet['!rows']?.some((r,i)=>i>=headerRow-1&&(r?.hidden||r?.hpt===0||r?.hpx===0))||sheet['!cols']?.some(c=>c?.hidden||c?.width===0))throw Error('Merged cells, hidden rows or hidden columns are unsupported. Export visible, unmerged values.');
  const address=(r,c)=>XLSX.utils.encode_cell({r,c:range.s.c+c});
  const get=(r,c)=>sheet[address(r,c)];
@@ -801,7 +807,7 @@ function discoverXlsx(book,chosenSheet){
  const sheet=book.Sheets[name];
  if(!sheet?.['!ref'])return {sheets,sheet:name,reason:'Worksheet has no data.'};
  const range=XLSX.utils.decode_range(sheet['!ref']);
- if(range.e.c>=128)return {sheets,sheet:name,reason:'Worksheet exceeds the column limit.'};
+ if(range.e.c>=128)return {sheets,sheet:name,reason:'Worksheet extends beyond column 128. Export only the needed columns.'};
  // A short blank/title-only preamble is allowed, and disclosed in the UI.
  for(let row=range.s.r;row<=Math.min(range.e.r,19);row++){
   const cells=Array.from({length:range.e.c-range.s.c+1},(_,i)=>sheet[XLSX.utils.encode_cell({r:row,c:range.s.c+i})]);
@@ -905,7 +911,22 @@ async function fileRows(file,layout,map,role,precision){
  return mappedRows(bytes,map,role);
 }
 const sqliteReady=initSqlJs({wasmBinary:sqliteWasmBytes});
+// Only this worker can approve its own bound, already validated comparison.
+let awaitingPrecision=null;
+function publishComparison(SQL,prepared){
+ const {source,report,scoped,layouts,precision}=prepared;
+ self.postMessage({progress:'Matching records and amounts…'});
+ const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts,precision};
+ self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);
+}
 self.onmessage=async({data})=>{try{
+ if(data.type==='approve-precision'){
+   const prepared=awaitingPrecision;awaitingPrecision=null;
+   if(!prepared||JSON.stringify(data.approvedPrecision)!==JSON.stringify(prepared.precision))throw Error('Precision review changed or expired. Compare the files again.');
+   publishComparison(await sqliteReady,prepared);return;
+ }
+ awaitingPrecision=null;
+
  if(data.type==='xlsx-evidence'){
    const result=evidenceWorkbook(data.rows,data.summary,data.precision);self.postMessage({ok:true,result},[result]);return;
  }
@@ -932,10 +953,9 @@ self.onmessage=async({data})=>{try{
    const source=await fileRows(data.source,data.layouts?.original,data.sourceMap,'Original',precision);
    self.postMessage({progress:'Checking report file…'});
    const report=await fileRows(data.report,data.layouts?.report,data.reportMap,'Report',precision);
-   if(precision.length&&JSON.stringify(data.approvedPrecision)!==JSON.stringify(precision)){self.postMessage({ok:true,precisionReview:precision});return;}
-   self.postMessage({progress:'Matching records and amounts…'});
-   const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts:data.layouts,precision};
-   self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
+   const prepared={source,report,scoped,layouts:data.layouts,precision};
+   if(precision.length){awaitingPrecision=prepared;self.postMessage({ok:true,precisionReview:precision});return;}
+   publishComparison(SQL,prepared);return;
  }
  if(data.type==='query'){self.postMessage({ok:true,result:inspectSQL(SQL,data.database,data.sql)});return;}
  throw Error("Unknown action.");
@@ -996,20 +1016,56 @@ let input={original:null,report:null}, metadata={original:null,report:null}, ver
 let workerSource=$('worker-source').textContent;
 let mappingPast=[],mappingFuture=[],mappingCurrent=null,reviewPast=[],reviewFuture=[];
 const clearResultIds=['file-label','verdict','verdict-note','source-total','report-total','delta-total','finding-count','finding-detail','source-count','report-count','status-footer','source-mapped','report-mapped','record-detail','result-rows','review-list','review-progress','evidence-description','evidence-rows','query-choice','verified-sql','query-result','query-status','download-status'];
-function job(data,ms=25000,onProgress=()=>{}){
+// A single comparison worker may wait in RAM for explicit precision approval.
+// It is discarded on every input/mapping change, cancellation or expiry.
+function disposeWorker(handle){if(!handle)return;handle.w.terminate();URL.revokeObjectURL(handle.u)}
+let pendingPrecision=null,precisionWorker=null,precisionTimer=null,precisionPage=0,precisionScope=null;
+const PRECISION_PAGE=5;
+function reviewScope(){return JSON.stringify([versions,snapshotMapping(),currentLayouts(),$('confirm-map').checked])}
+function takePrecisionWorker(){const handle=precisionWorker;precisionWorker=null;clearTimeout(precisionTimer);precisionTimer=null;return handle}
+function job(data,ms=25000,onProgress=()=>{},retained=null){
  return new Promise((resolve,reject)=>{
-  const u=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));let w;
-  try { w=new Worker(u) }catch(e){URL.revokeObjectURL(u);reject(e);return}
-  let finished=false; const finish=(err,result)=>{if(finished)return;finished=true;clearTimeout(timer);w.terminate();URL.revokeObjectURL(u);err?reject(err):resolve(result)};
+  let handle=retained;
+  if(!handle){
+   const u=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
+   try{handle={u,w:new Worker(u)}}catch(e){URL.revokeObjectURL(u);reject(e);return}
+  }
+  const {w}=handle;let finished=false;
+  const finish=(err,result)=>{
+   if(finished)return;finished=true;clearTimeout(timer);
+   if(!err&&data.type==='compare'&&result?.precisionReview)resolve({...result,retainedWorker:handle});
+   else{disposeWorker(handle);err?reject(err):resolve(result)}
+  };
   const timer=setTimeout(()=>finish(Error('Operation timed out. Try a smaller file or query.')),ms);
   w.onmessage=e=>{if(e.data.progress){onProgress(e.data.progress);return}e.data.ok?finish(null,e.data):finish(Error(e.data.error))};
   w.onerror=e=>finish(Error(e.message||'Local worker failed.'));
-  w.postMessage(data);
+  try{w.postMessage(data)}catch(e){finish(e)}
  });
 }
-let pendingPrecision=null;
-function error(text=''){ pendingPrecision=null;$('precision-review').hidden=true;$('error').hidden=!text;$('error').textContent=text; }
-function showPrecision(rows){pendingPrecision=rows;$('precision-message').textContent=rows.length+' amount'+(rows.length===1?' needs':'s need')+' your approval. Showing '+Math.min(10,rows.length)+' of '+rows.length+'. Nothing has been compared yet.';table($('precision-preview'),['Cell','Stored amount','Proposed amount'],rows.slice(0,10).map(x=>[x.location,x.raw,x.proposed]));$('precision-review').hidden=false;$('precision-review').scrollIntoView({block:'nearest'});$('precision-approve').focus();}
+function error(text=''){disposeWorker(takePrecisionWorker());pendingPrecision=null;precisionScope=null;$('precision-review').hidden=true;$('precision-preview').replaceChildren();$('precision-pages').hidden=true;$('error').hidden=!text;$('error').textContent=text;}
+function renderPrecision(){
+ if(!pendingPrecision)return;
+ const rows=pendingPrecision,start=precisionPage*PRECISION_PAGE,end=Math.min(start+PRECISION_PAGE,rows.length);
+ $('precision-message').textContent=rows.length+' amount'+(rows.length===1?' needs':'s need')+' your approval. Nothing has been compared yet.';
+ const box=$('precision-preview');box.replaceChildren();
+ for(const x of rows.slice(start,end)){
+  const card=el('div',undefined,'precision-card');card.append(el('strong',x.location,'precision-location'));
+  const values=el('div',undefined,'precision-values');
+  for(const [label,value] of [['Stored amount',x.raw],['Proposed amount',x.proposed]]){
+   const v=el('div');v.append(el('span',label,'small muted'),el('b',value));values.append(v);
+  }card.append(values);box.append(card);
+ }
+ $('precision-pages').hidden=rows.length<=PRECISION_PAGE;$('precision-page-info').textContent=(start+1)+'–'+end+' of '+rows.length;
+ $('precision-prev').disabled=precisionPage===0;$('precision-next').disabled=end===rows.length;
+}
+function showPrecision(rows,handle){
+ pendingPrecision=rows;precisionWorker=handle;precisionScope=reviewScope();precisionPage=0;renderPrecision();$('precision-review').hidden=false;
+ precisionTimer=setTimeout(()=>error('Precision review expired. Select Compare files again.'),300000);
+ $('precision-title').focus({preventScroll:true});$('precision-title').scrollIntoView({block:'start'});
+}
+$('precision-prev').onclick=()=>{if(precisionPage>0){precisionPage--;renderPrecision();$('precision-title').scrollIntoView({block:'start'})}};
+$('precision-next').onclick=()=>{if(pendingPrecision&&(precisionPage+1)*PRECISION_PAGE<pendingPrecision.length){precisionPage++;renderPrecision();$('precision-title').scrollIntoView({block:'start'})}};
+$('precision-cancel').onclick=()=>{error();$('run').focus()};
 function page(name){$('home').hidden=name!=='home';$('workspace').hidden=name!=='workspace';document.querySelectorAll('.nav').forEach(n=>{const active=n.dataset.page===name;n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')}); if(location.hash!=='#'+name)history.replaceState(null,'','#'+name);window.scrollTo(0,0)}
 document.querySelector('.brand').addEventListener('click',event=>{event.preventDefault();page('home')});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page))); window.addEventListener('hashchange',()=>page(location.hash==='#workspace'?'workspace':'home'));
@@ -1151,7 +1207,7 @@ async function setFile(role,file,sample=false){
    if(v!==versions[role])return;
    metadata[role]={...result,layout:{format:'csv'}};$(role+'-meta').textContent=(sample?'Sample loaded: ':'')+file.name+' · '+result.count.toLocaleString()+' rows · '+file.size.toLocaleString()+' bytes';
    table($(role+'-preview'),['Line',...result.header],result.rows.map(r=>[r.line,...r.fields]));showFilePreview(role);updateMap();
-  }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · unable to read';error(e.message);updateRun()}
+  }catch(e){if(v!==versions[role])return;$(role+'-meta').textContent=file.name+' · '+e.message;error(e.message);updateRun()}
 }
 for(const role of roles){
  $(role+'-file').addEventListener('change',e=>setFile(role,e.target.files[0]||null));
@@ -1165,7 +1221,7 @@ for(const role of roles){
   if(!file||!sheet)return;
   $(role+'-meta').textContent=file.name+' · finding header…';
   try{const {result}=await job({type:'xlsx-discover',file,role,sheet});if(v===versions[role])showDiscovery(role,file,result)}
-  catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · unable to read worksheet';error(e.message);updateRun()}}
+  catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · '+e.message;error(e.message);updateRun()}}
  });
  $(role+'-sheet-preview').onclick=async()=>{
   if(working||!input[role])return;
@@ -1177,7 +1233,7 @@ for(const role of roles){
    const {result}=await job({type:'inspect',file,role,layout});
    if(v!==versions[role])return;
    showXlsxPreview(role,file,layout,result);
-  }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · worksheet not ready';error(e.message);updateRun()}}
+  }catch(e){if(v===versions[role]){$(role+'-meta').textContent=file.name+' · '+e.message;error(e.message);updateRun()}}
  };
 }
 const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4103,2026-12-08,799.00\n4104,2026-12-08,459.50\n',
@@ -1207,9 +1263,10 @@ $('home-example').onclick=()=>useSample();$('use-example').onclick=()=>useSample
 $('home-invoice-example').onclick=()=>useSample(true);$('use-invoice-example').onclick=()=>useSample(true);$('restart').onclick=reset;
 $('run').addEventListener('click',()=>runComparison());
 $('precision-approve').onclick=()=>{if(pendingPrecision)runComparison(pendingPrecision)};
-async function runComparison(approvedPrecision){if($('run').disabled)return;error();if(!validateComparison())return;working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=true;$('shared-basis').disabled=true;$('confirm-map').disabled=true;
+async function runComparison(approvedPrecision){if($('run').disabled)return;const handle=approvedPrecision&&approvedPrecision===pendingPrecision&&precisionScope===reviewScope()?takePrecisionWorker():null;error();if(!validateComparison()){disposeWorker(handle);return}if(approvedPrecision&&!handle){error('Precision review expired. Select Compare files again.');return}working=true;updateRun();updateMappingHistory();$('busy').textContent='Checking locally…';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=true;$('use-example').disabled=true;$('use-invoice-example').disabled=true;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=true;$('shared-basis').disabled=true;$('confirm-map').disabled=true;
 try{
- const r=await job({type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts(),approvedPrecision},40000,stage=>{$('busy').textContent=stage});if(r.precisionReview){showPrecision(r.precisionReview);return}initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
+ const request=handle?{type:'approve-precision',approvedPrecision}:{type:'compare',source:input.original,report:input.report,sourceMap:getMap('original'),reportMap:getMap('report'),layouts:currentLayouts()};
+ const r=await job(request,40000,stage=>{$('busy').textContent=stage},handle);if(r.precisionReview){showPrecision(r.precisionReview,r.retainedWorker);return}initResults(r);$('setup').hidden=true;$('results').hidden=false;window.scrollTo(0,0);
 }catch(e){error(e.message)}finally{working=false;updateMappingHistory();$('busy').textContent='';for(const role of roles)for(const field of ['file','sheet','header-row','sheet-preview'])$(role+'-'+field).disabled=false;$('use-example').disabled=false;$('use-invoice-example').disabled=false;for(const role of roles)for(const f of fields)$(role+'-'+f).disabled=false;$('shared-basis').disabled=false;$('confirm-map').disabled=false;updateRun()}}
 function group(data){let m=new Map();for(const row of data){if(!m.has(row.id))m.set(row.id,[]);m.get(row.id).push(row)}return m}
 function displayIdentity(id){if(!session?.scoped)return id;const [scope,record]=JSON.parse(id);return 'Scope '+JSON.stringify(scope)+' / ID '+JSON.stringify(record)}

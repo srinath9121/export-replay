@@ -46,7 +46,22 @@ async function fileRows(file,layout,map,role,precision){
  return mappedRows(bytes,map,role);
 }
 const sqliteReady=initSqlJs({wasmBinary:sqliteWasmBytes});
+// Only this worker can approve its own bound, already validated comparison.
+let awaitingPrecision=null;
+function publishComparison(SQL,prepared){
+ const {source,report,scoped,layouts,precision}=prepared;
+ self.postMessage({progress:'Matching records and amounts…'});
+ const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts,precision};
+ self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);
+}
 self.onmessage=async({data})=>{try{
+ if(data.type==='approve-precision'){
+   const prepared=awaitingPrecision;awaitingPrecision=null;
+   if(!prepared||JSON.stringify(data.approvedPrecision)!==JSON.stringify(prepared.precision))throw Error('Precision review changed or expired. Compare the files again.');
+   publishComparison(await sqliteReady,prepared);return;
+ }
+ awaitingPrecision=null;
+
  if(data.type==='xlsx-evidence'){
    const result=evidenceWorkbook(data.rows,data.summary,data.precision);self.postMessage({ok:true,result},[result]);return;
  }
@@ -73,10 +88,9 @@ self.onmessage=async({data})=>{try{
    const source=await fileRows(data.source,data.layouts?.original,data.sourceMap,'Original',precision);
    self.postMessage({progress:'Checking report file…'});
    const report=await fileRows(data.report,data.layouts?.report,data.reportMap,'Report',precision);
-   if(precision.length&&JSON.stringify(data.approvedPrecision)!==JSON.stringify(precision)){self.postMessage({ok:true,precisionReview:precision});return;}
-   self.postMessage({progress:'Matching records and amounts…'});
-   const comparison={result:compare(SQL,source,report,true),source,report,scoped,layouts:data.layouts,precision};
-   self.postMessage({ok:true,...comparison},[comparison.result.database.buffer]);return;
+   const prepared={source,report,scoped,layouts:data.layouts,precision};
+   if(precision.length){awaitingPrecision=prepared;self.postMessage({ok:true,precisionReview:precision});return;}
+   publishComparison(SQL,prepared);return;
  }
  if(data.type==='query'){self.postMessage({ok:true,result:inspectSQL(SQL,data.database,data.sql)});return;}
  throw Error("Unknown action.");
