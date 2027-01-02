@@ -1,0 +1,30 @@
+name: Reconciliation verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Verify Python reconciliation and hosting contracts
+        run: python -m unittest discover -v
+      - name: Verify browser SQLite engine and evidence export
+        run: node experimental/workbench/test-engine.cjs
+      - name: Verify generated artifacts are reproducible
+        run: |
+          python experimental/workbench/build.py
+          git diff --exit-code -- experimental/workbench/index.html
+          cmp experimental/workbench/index.html vercel-demo/public/workbench-preview.html

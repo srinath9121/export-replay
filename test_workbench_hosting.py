@@ -13,7 +13,7 @@ class WorkbenchHostingTests(unittest.TestCase):
         local = (ROOT / "experimental/workbench/index.html").read_bytes()
         hosted = (ROOT / "vercel-demo/public/workbench-preview.html").read_bytes()
         self.assertEqual(local, hosted)
-        config = json.loads((ROOT / "vercel.json").read_text())
+        config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
         base, preview = config["headers"]
         self.assertEqual(base["source"], r"/((?!workbench-preview\.html$).*)")
         self.assertEqual(preview["source"], "/workbench-preview.html")
@@ -29,3 +29,13 @@ class WorkbenchHostingTests(unittest.TestCase):
         for value in re.findall(rb"<script[^>]*>(.*?)</script>|<style>(.*?)</style>", hosted, re.S):
             digest = base64.b64encode(hashlib.sha256(value[0] or value[1]).digest()).decode()
             self.assertIn("'sha256-" + digest + "'", csp)
+
+
+    def test_navigation_header_visible_and_selected_page_exposed(self):
+        css = (ROOT / "experimental/workbench/src/workbench.css").read_text(encoding="utf-8")
+        body = (ROOT / "experimental/workbench/src/ui-body.html").read_text(encoding="utf-8")
+        ui = (ROOT / "experimental/workbench/src/ui.js").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.mast\{[^}]*position:sticky;[^}]*top:0")
+        self.assertIn('aria-current="page" data-page="home"', body)
+        self.assertIn("aria-current", ui)
+        self.assertIn("event.preventDefault()", ui)

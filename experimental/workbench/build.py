@@ -16,11 +16,11 @@ csp = ("default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; "
 html = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta http-equiv="Content-Security-Policy" content="' + csp + '">'
-        '<title>Export Replay — local test workbench</title><style>' +
+        '<title>Export Replay | Deterministic Data Auditing</title><style>' +
         (src / "workbench.css").read_text(encoding="utf-8") + '</style></head><body>' +
         (src / "ui-body.html").read_text(encoding="utf-8") +
         '<script id="worker-source" type="text/plain">' + worker +
         '</script><script>' + ui + '</script><!-- sql.js 1.13.0 distribution license:\n' +
         (vendor / "LICENSE-sql.js.txt").read_text(encoding="utf-8") + '\n--></body></html>')
-(ROOT / "index.html").write_text(html, encoding="utf-8")
+(ROOT / "index.html").write_text(html, encoding="utf-8", newline="\n")
 print("Built", ROOT / "index.html")

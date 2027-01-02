@@ -38,5 +38,28 @@ const map=(csv,mapping=m)=>e.mappedRows(toBytes(csv),mapping,'test');
  const shifted=items.replace('K456,2026-12-08,10.00','K455,2026-12-08,10.00');
  const start=performance.now();const many=e.compare(SQL,map(header+items),map(header+shifted),true);
  assert.equal(many.counts.Missing,1);assert.equal(many.counts.Duplicate,1);assert.equal(many.totals.report.total-many.totals.source.total,0n);
+ // A record can have multiple findings, but its monetary difference must be counted once.
+ const original=map(header+'A,2026-12-08,1.00\nA,2026-12-08,1.00\n');
+ const report=map(header+'A,2026-12-08,1.00\nA,2026-12-08,1.50\n');
+ const duplicates=e.compare(SQL,original,report,true);
+ assert.equal(duplicates.findings.length,2);
+ const ui=fs.readFileSync(path.join(d,'ui.js'),'utf8');
+ const exportCode=ui.slice(ui.indexOf('function csvCell('),ui.indexOf("$('download-top').onclick="));
+ let exported;
+ vm.runInNewContext(exportCode+'\ndownload();',{
+  session:{},findings:duplicates.findings.map((f,i)=>({...f,key:'f'+i})),
+  records:[{id:'A',source:original,report,impact:50n}],
+  input:{original:{name:'original.csv'},report:{name:'report.csv'}},reviewed:new Set(),
+  total:rs=>rs.reduce((sum,r)=>sum+r.paise,0n),
+  Blob,URL:{createObjectURL:b=>{exported=b;return 'blob:fixture'},revokeObjectURL(){}},
+  el:()=>({click(){},remove(){}}),document:{body:{append(){}}},
+  $:()=>({}),setTimeout(){}
+ });
+ const csv=(await exported.text()).split('\r\n').filter(Boolean).map(line=>line.slice(1,-1).split('","'));
+ assert.equal(csv.length,3);
+ for(const [column,expected] of [[7,200n],[8,250n],[9,50n]]){
+   assert.equal(csv.slice(1).reduce((sum,r)=>sum+BigInt(r[column]||'0'),0n),expected,'A record amount must not be repeated for each finding');
+   assert.equal(csv[2][column],'','Second finding must carry evidence without repeating record totals');
+ }
  console.log('All engine assertions passed. 10,000-row fixture fell through to FAIL with equal totals; '+Math.round(performance.now()-start)+'ms on cloud CPU (not user hardware).');
 })();
