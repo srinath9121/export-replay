@@ -5,6 +5,8 @@ const money=n=>n===null||n===undefined?'—':(n<0n?'−':'')+'₹'+(n<0n?-n:n).t
 const total=rs=>rs.reduce((a,r)=>a+r.paise,0n), abs=x=>x<0n?-x:x;
 const roles=['original','report'], fields=['id','date','amount','scope'];
 const MAX_BYTES=5_000_000,PAGE=40;
+const FINDING_NAMES={Missing:'Missing records',Extra:'Extra records',Duplicate:'Repeated IDs','Amount changed':'Changed amounts','Amount not checked':'Date differs'};
+function findingLabel(f){return f.kind==='Amount not checked'?'Date differs — amount not compared':f.kind+(f.kind==='Duplicate'?' ('+f.role.toLowerCase()+')':'')}
 let input={original:null,report:null}, metadata={original:null,report:null}, versions={original:0,report:0}, working=false, session=null, records=[], findings=[], reviewed=new Set(), selection=null, pageIndex=0,reviewIndex=0,evidenceIndex=0, queryEpoch=0;
 let workerSource=$('worker-source').textContent;
 let mappingPast=[],mappingFuture=[],mappingCurrent=null,reviewPast=[],reviewFuture=[];
@@ -239,29 +241,44 @@ function initResults(r){
  $('review-toggle').hidden=!findings.length;
  $('file-label').textContent=roles.map(role=>(role==='original'?'Original: ':'Report: ')+input[role].name+(r.layouts?.[role]?.format==='xlsx'?' / '+r.layouts[role].sheet:'')).join('  |  ')+'  |  '+AMOUNT_BASES[getMap('original').basis];
  $('source-total').textContent=money(totals.source.total);$('report-total').textContent=money(totals.report.total);$('delta-total').textContent=money(totals.source.total===null||totals.report.total===null?null:totals.report.total-totals.source.total);
- $('source-count').textContent=totals.source.count.toLocaleString()+' rows';$('report-count').textContent=totals.report.count.toLocaleString()+' rows';$('finding-count').textContent=findings.length.toLocaleString();$('finding-detail').textContent=Object.entries(counts).filter(([,v])=>v).map(([k,v])=>v+' '+k.toLowerCase()).join(' · ')||'All supported checks passed';
+ $('source-count').textContent=totals.source.count.toLocaleString()+' rows';$('report-count').textContent=totals.report.count.toLocaleString()+' rows';$('finding-count').textContent=findings.length.toLocaleString();$('finding-detail').textContent=Object.entries(counts).filter(([,v])=>v).map(([k,v])=>v+' '+FINDING_NAMES[k].toLowerCase()).join(' · ')||'All supported checks passed';
  $('status-footer').textContent=verdict+' · '+r.result.compared+' unique ID/date amount comparisons';$('file-preview').open=false;
  table($('source-mapped'),['Line','ID','Date','Amount'],r.source.slice(0,5).map(x=>[x.line,displayIdentity(x.id),x.date,money(x.paise)]));table($('report-mapped'),['Line','ID','Date','Amount'],r.report.slice(0,5).map(x=>[x.line,displayIdentity(x.id),x.date,money(x.paise)]));
- $('search').value='';$('filter').value=findings.length?'findings':'all';$('sort').value='id';$('review-search').value='';$('review-filter').value='open';pageIndex=reviewIndex=evidenceIndex=0;selection=null;
+ $('search').value='';$('filter').value=findings.length?'findings':'all';renderCategories(counts);$('sort').value='id';$('review-search').value='';$('review-filter').value='open';pageIndex=reviewIndex=evidenceIndex=0;selection=null;
  $('query-choice').replaceChildren();r.result.queries.forEach((q,i)=>$('query-choice').add(new Option(q.label,i)));chooseQuery();$('query-result').replaceChildren();$('query-status').textContent='';tab('comparison');renderComparison();renderEvidence();renderReview();
 }
 function rowText(rs){return rs.length?money(total(rs))+(rs.length>1?' ('+rs.length+' rows)':''):'—'}
+function renderCategories(counts){
+ const box=$('finding-categories');box.replaceChildren();box.hidden=!findings.length;
+ for(const [kind,count] of Object.entries(counts)){
+  if(!count)continue;
+  const button=el('button',FINDING_NAMES[kind]+' · '+count,'secondary');button.dataset.filter='kind:'+kind;
+  button.addEventListener('click',()=>{tab('comparison');$('search').value='';$('filter').value=button.dataset.filter;pageIndex=0;renderComparison();$('filter').scrollIntoView({block:'nearest'})});
+  box.append(button);
+ }
+}
+function syncCategories(){for(const button of $('finding-categories').children)button.setAttribute('aria-pressed',String(button.dataset.filter===$('filter').value))}
 function pager(items,index,ids){
- const last=Math.max(0,Math.ceil(items.length/PAGE)-1);index=Math.min(last,Math.max(0,index));$(ids[0]).textContent=items.length?(index*PAGE+1)+'–'+Math.min((index+1)*PAGE,items.length)+' of '+items.length:'0 results';$(ids[1]).disabled=index===0;$(ids[2]).disabled=index===last;return [items.slice(index*PAGE,(index+1)*PAGE),index]
+ const size=matchMedia('(max-width:820px)').matches?10:PAGE;
+ const last=Math.max(0,Math.ceil(items.length/size)-1);index=Math.min(last,Math.max(0,index));$(ids[0]).textContent=items.length?(index*size+1)+'–'+Math.min((index+1)*size,items.length)+' of '+items.length:'0 results';$(ids[1]).disabled=index===0;$(ids[2]).disabled=index===last;return [items.slice(index*size,(index+1)*size),index]
 }
 function compareList(){
  let q=$('search').value.toLowerCase(),f=$('filter').value,sort=$('sort').value;
- return records.filter(x=>(!q||displayIdentity(x.id).toLowerCase().includes(q))&&(f==='all'||(f==='matched'?!x.findings.length:!!x.findings.length))).sort((a,b)=>{
+ return records.filter(x=>(!q||displayIdentity(x.id).toLowerCase().includes(q))&&(f==='all'||(f==='matched'?!x.findings.length:f.startsWith('kind:')?x.findings.some(item=>item.kind===f.slice(5)):!!x.findings.length))).sort((a,b)=>{
   let c=a.id.localeCompare(b.id,undefined,{numeric:false});if(sort==='id-desc')return -c;if(sort==='impact'){const A=abs(a.impact),B=abs(b.impact);return A===B?c:A>B?-1:1}return c;
  });
 }
-function renderComparison(){if(!session)return;let list;[list,pageIndex]=pager(compareList(),pageIndex,['page-info','prev','next']);let body=$('result-rows');body.replaceChildren();for(const r of list){const row=el('tr');row.tabIndex=0;row.dataset.id=r.id;row.classList.toggle('issue',r.findings.length>0);for(const [i,value] of [displayIdentity(r.id),rowText(r.source),rowText(r.report),r.findings.map(f=>f.kind+(f.kind==='Duplicate'?' ('+f.role.toLowerCase()+')':'')).join('; ')||'No differences',money(r.impact)].entries()){let c=el('td',value,i===0?'idcell':undefined);if(i===0)c.dataset.id=r.id;row.append(c)}row.addEventListener('click',()=>chooseRecord(r));row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseRecord(r)}});body.append(row)}
+function renderComparison(){if(!session)return;syncCategories();let list;[list,pageIndex]=pager(compareList(),pageIndex,['page-info','prev','next']);let body=$('result-rows');body.replaceChildren();for(const r of list){const row=el('tr');row.tabIndex=0;row.dataset.id=r.id;row.classList.toggle('issue',r.findings.length>0);for(const [i,value] of [displayIdentity(r.id),rowText(r.source),rowText(r.report),r.findings.map(findingLabel).join('; ')||'No differences',money(r.impact)].entries()){let c=el('td',value,i===0?'idcell':undefined);if(i===0)c.dataset.id=r.id;row.append(c)}row.addEventListener('click',()=>chooseRecord(r,true));row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseRecord(r,true)}});body.append(row)}
  if(!list.length){let t=el('tr'),c=el('td','No matching records.','rows-empty');c.colSpan=5;t.append(c);body.append(t);selection=null;$('record-detail').replaceChildren(el('p','No record selected.','muted'));return}
  chooseRecord(list.find(r=>r.id===selection)||list[0]);
 }
-function chooseRecord(r){selection=r.id;for(const row of $('result-rows').children)row.classList.toggle('selected',row.dataset.id===r.id);let d=$('record-detail');d.replaceChildren(el('div','Record details','kicker'),el('h3',displayIdentity(r.id)),el('p',r.findings.map(x=>x.kind).join(' · ')||'No differences','record-summary'));
+function chooseRecord(r,interactive=false){selection=r.id;for(const row of $('result-rows').children)row.classList.toggle('selected',row.dataset.id===r.id);let d=$('record-detail');d.replaceChildren(el('div','Record details','kicker'),el('h3',displayIdentity(r.id)),el('p',r.findings.map(findingLabel).join(' · ')||'No differences','record-summary'));
  for(const [label,rows] of [['Original',r.source],['Report',r.report]]){d.append(el('strong',label+' · '+rows.length+' row'+(rows.length===1?'':'s')));if(!rows.length){d.append(el('p','No matching row.','small muted'));continue}const pane=el('div');table(pane,['Line','Date','Amount'],rows.slice(0,20).map(x=>[x.line,x.date,money(x.paise)]),'detail-table');if(rows.length>20)pane.append(el('p','First 20 lines; full evidence in download.','small muted'));d.append(pane)}
  d.append(el('p','Difference (report − original): '+money(r.impact),'detail-footer'));
+ if(matchMedia('(max-width:820px)').matches){
+  const back=el('button','Back to selected record','secondary');back.onclick=()=>{const row=Array.from($('result-rows').children).find(x=>x.dataset.id===r.id);row?.focus();row?.scrollIntoView({block:'center'})};d.append(back);
+  if(interactive){d.focus({preventScroll:true});d.scrollIntoView({block:'start'})}
+ }
 }
 $('search').oninput=()=>{pageIndex=0;renderComparison()};$('filter').onchange=$('sort').onchange=()=>{pageIndex=0;renderComparison()};$('prev').onclick=()=>{pageIndex--;renderComparison()};$('next').onclick=()=>{pageIndex++;renderComparison()};
 function lineList(rows,max=10){return rows.length?rows.slice(0,max).map(r=>r.line).join(', ')+(rows.length>max?' … ('+rows.length+' total)':''):'Absent'}
@@ -277,10 +294,10 @@ function renderReview(){if(!session)return;const q=$('review-search').value.toLo
  $('review-progress').textContent=reviewed.size+' of '+findings.length+' reviewed · '+(findings.length-reviewed.size)+' open';
  [list,reviewIndex]=pager(list,reviewIndex,['review-page-info','review-prev','review-next']);let box=$('review-list');box.replaceChildren();
  if(!list.length)box.append(el('p','No findings in this view.','rows-empty'));
- for(const fnd of list){let row=el('div',undefined,'review-item');const done=reviewed.has(fnd.key);row.dataset.reviewed=String(done);let t=el('div'),head=el('div',undefined,'review-line');head.append(el('h3',displayIdentity(fnd.id)+' · '+fnd.kind+(fnd.kind==='Duplicate'?' ('+fnd.role+')':'')),el('span',done?'Reviewed':'Not reviewed','badge neutral review-state'));t.append(head,el('p','Original lines: '+lineList(fnd.source)+' | Report lines: '+lineList(fnd.report),'review-source'));const button=el('button',done?'Reopen':'Mark reviewed','review-action');button.setAttribute('aria-pressed',String(done));button.onclick=()=>changeReview(fnd.key);row.append(t,button);box.append(row)}
+ for(const fnd of list){let row=el('div',undefined,'review-item');const done=reviewed.has(fnd.key);row.dataset.reviewed=String(done);let t=el('div'),head=el('div',undefined,'review-line');head.append(el('h3',displayIdentity(fnd.id)+' · '+findingLabel(fnd)),el('span',done?'Reviewed':'Not reviewed','badge neutral review-state'));t.append(head,el('p','Original lines: '+lineList(fnd.source)+' | Report lines: '+lineList(fnd.report),'review-source'));const button=el('button',done?'Reopen':'Mark reviewed','review-action');button.setAttribute('aria-pressed',String(done));button.onclick=()=>changeReview(fnd.key);row.append(t,button);box.append(row)}
 }
 $('review-search').oninput=$('review-filter').onchange=()=>{reviewIndex=0;renderReview()};$('review-prev').onclick=()=>{reviewIndex--;renderReview()};$('review-next').onclick=()=>{reviewIndex++;renderReview()};
-function renderEvidence(){if(!session)return;let list;[list,evidenceIndex]=pager(findings,evidenceIndex,['evidence-page-info','evidence-prev','evidence-next']);$('evidence-description').textContent=findings.length+' findings · '+reviewed.size+' reviewed. Download includes every finding; record amounts and differences appear once per ID.';let body=$('evidence-rows');body.replaceChildren();for(const f of list){let tr=el('tr');for(const v of [displayIdentity(f.id),f.kind+(f.kind==='Duplicate'?' ('+f.role+')':''),lineList(f.source),lineList(f.report),reviewed.has(f.key)?'Reviewed':'Not reviewed'])tr.append(el('td',v));body.append(tr)}}
+function renderEvidence(){if(!session)return;let list;[list,evidenceIndex]=pager(findings,evidenceIndex,['evidence-page-info','evidence-prev','evidence-next']);$('evidence-description').textContent=findings.length+' findings · '+reviewed.size+' reviewed. Download includes every finding; record amounts and differences appear once per ID.';let body=$('evidence-rows');body.replaceChildren();for(const f of list){let tr=el('tr');for(const v of [displayIdentity(f.id),findingLabel(f),lineList(f.source),lineList(f.report),reviewed.has(f.key)?'Reviewed':'Not reviewed'])tr.append(el('td',v));body.append(tr)}}
 $('evidence-prev').onclick=()=>{evidenceIndex--;renderEvidence()};$('evidence-next').onclick=()=>{evidenceIndex++;renderEvidence()};
 function precisionRows(rows){return [['cell','stored_amount','approved_amount'],...rows.map(x=>[x.location,x.raw,x.proposed])]}
 function savePrecision(rows,filename){
