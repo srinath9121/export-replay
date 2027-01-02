@@ -33,6 +33,9 @@ The hosted workbench is a standalone client, not a financial-file upload API. Se
 The SQL editor receives an isolated database copy, enables SQLite query-only mode, accepts one SELECT/WITH statement, limits output to 100 rows and terminates the worker on timeout. Reset invalidates the result and clears the visible session but cannot guarantee physical-memory erasure. Browser/OS compromise, extensions, spreadsheet save/reopen behavior, and downloaded files are outside this protection. This is scoped verification, not an independent penetration test or compliance certification.
 
 
+## Automatic workbook setup
+A workbook with a single visible worksheet and unambiguous known ID, date and amount headers is previewed automatically. A short blank or single-text-cell preamble may be skipped; the selected header row and excluded earlier rows are shown and must be confirmed. Multiple visible sheets require a choice; ambiguous headers require manual selection and preview. The row count is calculated locally from the selected worksheet range. Amount meaning and mapping still require explicit confirmation, and the comparison validates all mapped rows.
+
 ## Build and checks
 - `python experimental/workbench/build.py` — generate standalone HTML from checked-in sources and vendor files.
 - `node experimental/workbench/test-engine.cjs` — regressions including broken vs clean, exact one-paisa delta, date mismatch, malformed CSV, leading zeros, oversized and invalid UTF-8 input, read-only SQL, 10,000 rows and high-amount precision.

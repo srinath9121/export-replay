@@ -152,6 +152,31 @@ function xlsxPreview(book,layout){
  for(let r=t.first;r<=Math.min(t.first+4,t.last);r++)rows.push({line:r+1,fields:t.header.map((_,c)=>{const x=t.get(r,c);return x?.f!==undefined||x?.F!==undefined?'[Formula]':x?.w??(blankCell(x)?'':String(x.v))})});
  return {header:t.header,count:t.count,rows};
 }
+// Suggest a layout only with a unique visible sheet and recognizable header.
+// Never search past a populated table row: doing so could discard actual records.
+function discoverXlsx(book,chosenSheet){
+ const sheets=xlsxSheets(book),visible=sheets.filter(s=>!s.hidden);
+ if(!visible.length)return {sheets,reason:'No visible worksheets. Unhide a sheet and save again.'};
+ if(!chosenSheet&&visible.length!==1)return {sheets,reason:'Choose the worksheet containing the records.'};
+ const name=chosenSheet||visible[0].name;
+ if(!visible.some(s=>s.name===name))return {sheets,reason:'Choose a visible worksheet.'};
+ const sheet=book.Sheets[name];
+ if(!sheet?.['!ref'])return {sheets,sheet:name,reason:'Worksheet has no data.'};
+ const range=XLSX.utils.decode_range(sheet['!ref']);
+ if(range.e.c>=128)return {sheets,sheet:name,reason:'Worksheet exceeds the column limit.'};
+ // A short blank/title-only preamble is allowed, and disclosed in the UI.
+ for(let row=range.s.r;row<=Math.min(range.e.r,19);row++){
+  const cells=Array.from({length:range.e.c-range.s.c+1},(_,i)=>sheet[XLSX.utils.encode_cell({r:row,c:range.s.c+i})]);
+  const populated=cells.filter(c=>!blankCell(c)||c?.f!==undefined||c?.F!==undefined);
+  if(!populated.length)continue;
+  if(populated.length===1&&populated[0].t==='s'&&populated[0].f===undefined&&populated[0].F===undefined)continue;
+  const header=cells.map(c=>c?.t==='s'&&c.f===undefined&&c.F===undefined?String(c.v):'');
+  if(header.some(h=>!h.trim())||new Set(header).size!==header.length||!['id','date','amount'].every(f=>suggestedColumn(header,f)))break;
+  const layout={format:'xlsx',sheet:name,headerRow:row+1};
+  try{return {sheets,sheet:name,layout,preview:xlsxPreview(book,layout)}}catch(e){return {sheets,sheet:name,reason:String(e.message||e)}}
+ }
+ return {sheets,sheet:name,reason:'Could not identify an unambiguous header. Choose its row and preview.'};
+}
 function mappedXlsxRows(book,layout,mapping,role){
  const t=xlsxTable(book,layout),names=['id','date','amount',...(mapping.scope?['scope']:[])],cols=names.map(k=>t.header.indexOf(mapping[k]));
  if(cols.some(i=>i<0)||new Set(cols).size!==cols.length)throw Error(role+': confirm three distinct required columns and a separate optional scope.');

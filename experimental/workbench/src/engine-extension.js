@@ -50,6 +50,9 @@ self.onmessage=async({data})=>{try{
  if(data.type==='xlsx-evidence'){
    const result=evidenceWorkbook(data.rows,data.summary);self.postMessage({ok:true,result},[result]);return;
  }
+ if(data.type==='xlsx-discover'){
+   const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:discoverXlsx(book,data.sheet)});return;
+ }
  if(data.type==='xlsx-list'){
    const book=await readXlsx(await data.file.arrayBuffer());self.postMessage({ok:true,result:xlsxSheets(book)});return;
  }
