@@ -45,11 +45,13 @@ def exercise(browser,width):
         expect(loc('#'+role+'-sheet-preview')).to_be_hidden()
         expect(loc('#'+role+'-preview')).to_contain_text('SUP-B')
     expect(loc('#run')).to_be_enabled()
-    loc('#run').click();expect(loc('#original-basis')).to_have_attribute('aria-invalid','true');expect(loc('#results')).to_be_hidden()
+    loc('#run').click();expect(loc('#shared-basis')).to_have_attribute('aria-invalid','true');expect(loc('#results')).to_be_hidden()
     # Re-select a multi-sheet file: choose one worksheet, but do not click preview.
     choose('original',workbook(500.01));expect(loc('#mapping')).to_be_visible()
+    loc('#column-editor').evaluate('e=>e.open=true')
     for role in ['original','report']:
-        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+        loc('#'+role+'-scope').select_option('supplier_id')
+    loc('#shared-basis').select_option('gross')
     loc('#confirm-map').check();expect(loc('#run')).to_be_enabled()
     with page.expect_download() as r:loc('#recipe-save').click()
     recipe=r.value.path().read_bytes();assert json.loads(recipe)['version']==2
@@ -75,14 +77,18 @@ def exercise(browser,width):
     expect(loc('#recipe-status')).to_contain_text('Recipe loaded');expect(loc('#run')).to_be_enabled()
     loc('#confirm-map').check();loc('#run').click();expect(loc('#delta-total')).to_have_text('₹0.01')
     loc('#edit-files').click();choose('report',workbook(500.02,formula=True))
+    loc('#column-editor').evaluate('e=>e.open=true')
     for role in ['original','report']:
-        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+        loc('#'+role+'-scope').select_option('supplier_id')
+    loc('#shared-basis').select_option('gross')
     loc('#confirm-map').check();loc('#run').click();expect(loc('#error')).to_contain_text('Formula in mapped field');expect(loc('#results')).to_be_hidden()
     # Mixed XLSX/CSV input preserves the same verification and worksheet provenance.
     loc('#report-file').set_input_files({'name':'report.csv','mimeType':'text/csv','buffer':b'supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,0007,2026-12-08,118\nSUP-B,0007,2026-12-08,500.02\n'})
     expect(loc('#report-preview')).to_contain_text('SUP-B')
+    loc('#column-editor').evaluate('e=>e.open=true')
     for role in ['original','report']:
-        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+        loc('#'+role+'-scope').select_option('supplier_id')
+    loc('#shared-basis').select_option('gross')
     loc('#confirm-map').check();loc('#run').click();expect(loc('#delta-total')).to_have_text('₹0.01')
     with page.expect_download() as r:loc('#download-top').click()
     mixed=list(csv.DictReader(io.StringIO(r.value.path().read_bytes().decode('utf-8-sig'))))
@@ -93,8 +99,10 @@ def exercise(browser,width):
     for role,amount in [('original',99.99),('report',100.00)]:
         loc('#'+role+'-file').set_input_files(payload(role+'.xlsx',workbook(amount,multiple=False)))
     expect(loc('#mapping')).to_be_visible()
+    loc('#column-editor').evaluate('e=>e.open=true')
     for role in ['original','report']:
-        loc('#'+role+'-scope').select_option('supplier_id');loc('#'+role+'-basis').select_option('gross')
+        loc('#'+role+'-scope').select_option('supplier_id')
+    loc('#shared-basis').select_option('gross')
     loc('#confirm-map').check();loc('#run').click()
     expect(loc('#precision-review')).to_be_visible();expect(loc('#precision-preview')).to_contain_text('99.98999999999999')
     expect(loc('#precision-preview')).to_contain_text('99.99');expect(loc('#results')).to_be_hidden()
@@ -111,7 +119,7 @@ def exercise(browser,width):
     assert dict(report['Summary'].values)['Approved amount adjustments']=='1'
     report.close()
     loc('#edit-files').click()
-    loc('#original-basis').select_option('untaxed')
+    loc('#shared-basis').select_option('untaxed')
     expect(loc('#precision-review')).to_be_hidden()
     assert not errors,errors
     if width<820:assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
