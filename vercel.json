@@ -31,7 +31,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-hHO6ltomnAv/86+4tF7eA003fa4M8kqFZPHQSxlmc40=' 'sha256-Lh9oJngt8xxIydG6pI8KTEUiArPXydUs7T/8G9CnF1c='; worker-src blob:; style-src 'sha256-kk2nP9iQ0NoRPdJXT1p7GhVmOPFc+EftEWcc60IyA/I='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          "value": "default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-Xc5XrWfL20HMoVO4Po6Uvs16BRXVk/qCjSvgpFC/giU=' 'sha256-JAZyIZQ6JyiNcXzF6ZGDFwEhBPWWM3UEIxM83OlOJy8='; worker-src blob:; style-src 'sha256-kk2nP9iQ0NoRPdJXT1p7GhVmOPFc+EftEWcc60IyA/I='; connect-src 'none'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
         {
           "key": "X-Content-Type-Options",

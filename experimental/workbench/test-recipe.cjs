@@ -18,3 +18,32 @@ for(const mutate of [r=>r.version=2,r=>r.original.mapping.amount='missing',r=>r.
 }
 assert.equal(Object.keys(recipe).sort().join(','),'currency,format,original,report,version');
 console.log('Recipe validation, semantic amount gate, and schema-change tests passed.');
+
+for(const key of ['__proto__','constructor','prototype']){
+ const bad=copy(recipe);
+ Object.defineProperty(bad.report.mapping,key,{value:{polluted:true},enumerable:true});
+ assert.throws(()=>api.validateRecipe(copy(bad),headers),/structure/);
+}
+for(const mutate of [r=>delete r.report.mapping.basis,r=>r.format='xlsx',r=>r.currency='USD',r=>r.report.mapping.scope='amount']){
+ const bad=copy(recipe);mutate(bad);assert.throws(()=>api.validateRecipe(bad,headers));
+}
+assert.throws(()=>api.validateRecipe(recipe,{...headers,report:['reference','when','amount']}),/Report headers changed/);
+
+// Exercise the actual worker message boundary before any data is read.
+async function checkWorker(){
+ let reply,reads=0;
+ const self={postMessage:value=>reply=value};
+ const source=['recipe','engine','engine-extension'].map(name=>fs.readFileSync(path.join(__dirname,'src',name+'.js'),'utf8')).join('\n');
+ vm.runInNewContext(source,{self,initSqlJs:()=>Promise.resolve({}),sqliteWasmBytes:[]});
+ const file={arrayBuffer(){reads++;throw Error('unexpected read')}};
+ const array=['gross'];
+ for(const [a,b] of [['gross','net'],[undefined,undefined],['unknown','unknown'],['constructor','constructor'],[array,array]]){
+  reply=null;
+  await self.onmessage({data:{type:'compare',source:file,report:file,sourceMap:{basis:a},reportMap:{basis:b}}});
+  assert.equal(reply.ok,false);
+  assert.match(reply.error,/same amount basis/);
+  assert.equal(reads,0);
+ }
+ console.log('Worker rejected incompatible and malformed bases before reading CSVs.');
+}
+checkWorker().catch(error=>{console.error(error);process.exitCode=1});

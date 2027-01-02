@@ -25,7 +25,9 @@ function page(name){$('home').hidden=name!=='home';$('workspace').hidden=name!==
 document.querySelector('.brand').addEventListener('click',event=>{event.preventDefault();page('home')});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page))); window.addEventListener('hashchange',()=>page(location.hash==='#workspace'?'workspace':'home'));
 function table(container,headers,rows,classes='ledger'){container.replaceChildren();const wrap=el('div',undefined,classes),t=el('table'),h=el('thead'),tr=el('tr');headers.forEach(v=>tr.append(el('th',v)));h.append(tr);t.append(h);const body=el('tbody');for(const values of rows){const r=el('tr');values.forEach(v=>r.append(el('td',v??'—')));body.append(r)}t.append(body);wrap.append(t);container.append(wrap)}
+let recipeEpoch=0,loadingRecipe=false;
 function updateMap(){
+ recipeEpoch++;loadingRecipe=false;
  mappingPast=[];mappingFuture=[];mappingCurrent=null;updateMappingHistory();
  $('mapping').hidden=!(metadata.original&&metadata.report);
  $('confirm-map').checked=false;$('recipe-status').textContent='';
@@ -39,9 +41,10 @@ function updateMap(){
 function getMap(role){return Object.fromEntries([...fields,'basis'].map(f=>[f,$(role+'-'+f).value]))}
 function mappingValid(){const a=getMap('original'),b=getMap('report');return Boolean(a.scope)===Boolean(b.scope)&&[a,b].every(m=>{const vals=[m.id,m.date,m.amount,...(m.scope?[m.scope]:[])];return vals.every(Boolean)&&new Set(vals).size===vals.length})}
 function updateRun(){
- const ready=!!(metadata.original&&metadata.report),valid=ready&&mappingValid();
+ const ready=!loadingRecipe&&!!(metadata.original&&metadata.report),valid=ready&&mappingValid();
  let comparable=false;try{requireComparableBasis($('original-basis').value,$('report-basis').value);comparable=true}catch{}
- $('basis-status').textContent=comparable?'Amount meaning matches. Confirm the actual export settings below.':'Comparison incomplete: choose the same known amount meaning in both files. Gross and net amounts cannot be compared.';
+ $('basis-status').textContent=comparable?'Both files use '+AMOUNT_BASES[$('original-basis').value]+'. Verify this against both export settings.':'Comparison incomplete: choose the same known amount meaning in both files. Gross and net amounts cannot be compared.';
+ $('confirm-map').disabled=working||loadingRecipe||!valid||!comparable;
  $('run').disabled=working||!!session||!valid||!comparable||!$('confirm-map').checked;
  $('recipe-save').disabled=working||!valid||!comparable||!$('confirm-map').checked;
  $('recipe-load').disabled=working||!ready;
@@ -61,22 +64,35 @@ $('recipe-load').onclick=()=>{if(!$('recipe-load').disabled)$('recipe-file').cli
 $('recipe-file').onchange=async event=>{
  const file=event.target.files[0];event.target.value='';
  if(!file||$('recipe-load').disabled)return;
- const selectedVersions={...versions},selectedMapping=JSON.stringify(snapshotMapping());
+ const epoch=++recipeEpoch;
+ loadingRecipe=true;error();invalidateResult();$('confirm-map').checked=false;
+ $('recipe-status').textContent='';updateRun();
  try{
   if(file.size>RECIPE_LIMIT)throw Error('Recipe must be at most 64 KB.');
-  const recipe=JSON.parse(await file.text());
-  if(working||roles.some(role=>selectedVersions[role]!==versions[role])||!metadata.original||!metadata.report||JSON.stringify(snapshotMapping())!==selectedMapping)return;
+  const bytes=await file.arrayBuffer();
+  if(epoch!==recipeEpoch)return;
+  let recipe;
+  try{recipe=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}
+  catch{throw Error('Choose a valid UTF-8 JSON recipe.')}
   const mappings=validateRecipe(recipe,currentHeaders());
   mappingPast.push(mappingCurrent);mappingFuture=[];restoreMapping(mappings);
-  error();$('recipe-status').textContent='Recipe loaded. Check the columns and amount meaning, then confirm this file pair.';
- }catch(e){if(roles.every(role=>selectedVersions[role]===versions[role])&&!working)error('Recipe not loaded: '+e.message)}
+  $('recipe-status').textContent='Recipe loaded. Check the columns and amount meaning, then confirm this file pair.';
+ }catch(e){
+  if(epoch!==recipeEpoch)return;
+  if(e instanceof HeaderChange){
+   // Never carry suggestions or old history across a rejected schema.
+   for(const role of roles)for(const field of [...fields,'basis'])$(role+'-'+field).value='';
+   mappingPast=[];mappingFuture=[];mappingCurrent=snapshotMapping();updateMappingHistory();
+  }
+  error('Recipe not loaded: '+e.message);
+ }finally{if(epoch===recipeEpoch){loadingRecipe=false;updateRun()}}
 };
 function snapshotMapping(){return Object.fromEntries(roles.map(role=>[role,getMap(role)]))}
 function updateMappingHistory(){$('map-undo').disabled=working||!mappingPast.length;$('map-redo').disabled=working||!mappingFuture.length}
 function clearResultSession(){queryEpoch++;session=null;records=[];findings=[];reviewed.clear();reviewPast=[];reviewFuture=[];selection=null;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;$('return-results').hidden=true;$('results').hidden=true;updateReviewHistory();}
 function invalidateResult(){if(!session)return;clearResultSession();$('busy').textContent='Inputs changed. Confirm columns and run a new comparison.'}
-function restoreMapping(snapshot){$('recipe-status').textContent='';for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).value=snapshot[role][f];mappingCurrent=snapshot;$('confirm-map').checked=false;invalidateResult();updateMappingHistory();updateRun();}
-function mappingChanged(){if(!mappingCurrent)return;$('recipe-status').textContent='';const n=snapshotMapping();if(JSON.stringify(n)===JSON.stringify(mappingCurrent))return;mappingPast.push(mappingCurrent);mappingFuture=[];mappingCurrent=n;$('confirm-map').checked=false;invalidateResult();updateMappingHistory();updateRun();}
+function restoreMapping(snapshot){recipeEpoch++;loadingRecipe=false;error();$('recipe-status').textContent='';for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).value=snapshot[role][f];mappingCurrent=snapshot;$('confirm-map').checked=false;invalidateResult();updateMappingHistory();updateRun();}
+function mappingChanged(){if(!mappingCurrent)return;recipeEpoch++;loadingRecipe=false;error();$('recipe-status').textContent='';const n=snapshotMapping();if(JSON.stringify(n)===JSON.stringify(mappingCurrent))return;mappingPast.push(mappingCurrent);mappingFuture=[];mappingCurrent=n;$('confirm-map').checked=false;invalidateResult();updateMappingHistory();updateRun();}
 for(const role of roles)for(const f of [...fields,'basis'])$(role+'-'+f).addEventListener('change',mappingChanged);$('confirm-map').addEventListener('change',()=>{if(!$('confirm-map').checked)invalidateResult();updateRun()});
 $('map-undo').onclick=()=>{if(!mappingPast.length||working)return;mappingFuture.push(mappingCurrent);restoreMapping(mappingPast.pop())};
 $('map-redo').onclick=()=>{if(!mappingFuture.length||working)return;mappingPast.push(mappingCurrent);restoreMapping(mappingFuture.pop())};
@@ -100,7 +116,7 @@ const sampleSource='order_id,order_date,order_total_inr\n4101,2026-12-08,1250.00
 sampleReport='reference,date,amount\n4101,2026-12-08,1250.00\n4102,2026-12-08,799.00\n4102,2026-12-08,799.00\n4104,2026-12-08,459.50\n';
 const invoiceSource="supplier_id,invoice_id,invoice_date,invoice_amount\nSUP-A,1042,2026-12-08,1000.00\nSUP-B,1042,2026-12-08,500.00\nSUP-C,0007,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\n",
 invoiceReport="vendor_id,reference,date,amount\nSUP-B,1042,2026-12-08,500.01\nSUP-A,1042,2026-12-08,1000.00\nSUP-D,1043,2026-12-08,250.00\nSUP-D,1043,2026-12-08,250.00\nSUP-E,INV5,2026-12-08,99.99\nSUP-F,NEW,2026-12-08,0.00\n";
-function reset(){mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
+function reset(){recipeEpoch++;loadingRecipe=false;mappingPast=[];mappingFuture=[];mappingCurrent=null;reviewPast=[];reviewFuture=[];$('return-results').hidden=true;updateMappingHistory();updateReviewHistory();queryEpoch++;for(const id of clearResultIds)$(id).replaceChildren();$('query').value='';$('search').value='';$('review-search').value='';$('file-preview').open=false;session=null;records=[];findings=[];reviewed.clear();selection=null;pageIndex=reviewIndex=evidenceIndex=0;error();$('results').hidden=true;$('setup').hidden=false;for(const role of roles){++versions[role];input[role]=metadata[role]=null;$(role+'-file').value='';$(role+'-meta').textContent='No file selected.';$(role+'-preview').replaceChildren();for(const field of fields)$(role+'-'+field).replaceChildren()} $('mapping').hidden=true;for(const role of roles)$(role+'-basis').value='';$('recipe-status').textContent='';$('confirm-map').checked=false;$('busy').textContent='';$('query-result').replaceChildren();$('query-status').textContent='';updateRun();window.scrollTo(0,0)}
 async function useSample(invoice=false){
  if(working)return;
  page('workspace');reset();
